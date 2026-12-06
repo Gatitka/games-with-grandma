@@ -26,7 +26,19 @@ if (!roomId || !/^[A-Za-z0-9_-]{6,64}$/.test(roomId)) {
 
 async function start() {
   document.body.classList.add(`me-${who}`);
-  const room = await openRoom(roomId);
+  $('#screen').innerHTML = '<div class="status-msg">Подключаемся…</div>';
+  let room;
+  try {
+    room = await Promise.race([
+      openRoom(roomId),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('нет ответа 15 секунд')), 15000)),
+    ]);
+  } catch (err) {
+    $('#screen').innerHTML = `<div class="status-msg">Не получилось подключиться.<br>
+      Проверьте интернет и обновите страницу.<br><small>${String(err?.message || err)}</small><br>
+      <button class="btn" onclick="location.reload()">Обновить</button></div>`;
+    return;
+  }
   let state = {};
   let firstState = true;
   let lastScreenKey = '';

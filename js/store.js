@@ -4,7 +4,7 @@
 //   room.removeOnDisconnect(path) — удалить значение, когда это устройство отключится
 import { FIREBASE_CONFIG } from './config.js';
 
-const FIREBASE_VERSION = '13.4.0';
+// Версия Firebase SDK в js/vendor: 13.4.0
 
 export function isOnlineMode() {
   return !!FIREBASE_CONFIG;
@@ -28,9 +28,9 @@ function setIn(obj, path, value) {
 }
 
 async function openFirebaseRoom(roomId) {
-  const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
-  const { initializeApp } = await import(`${base}/firebase-app.js`);
-  const db = await import(`${base}/firebase-database.js`);
+  // Firebase SDK лежит в репозитории (js/vendor), а не на CDN: некоторые телефоны и сети блокируют gstatic.com.
+  const { initializeApp } = await import('./vendor/firebase-app.js');
+  const db = await import('./vendor/firebase-database.js');
   const app = initializeApp(FIREBASE_CONFIG);
   const database = db.getDatabase(app);
   const roomPath = `rooms/${roomId}`;

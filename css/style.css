@@ -198,3 +198,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
     text-align: center; color: #a08f7c; font-weight: 700;
   }
 }
+
+.status-msg {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh;
+  text-align: center; font-size: 3cqw; font-weight: 700; color: #8a7a68;
+}
+.status-msg small { font-size: 1.8cqw; font-weight: 400; }
