@@ -1,0 +1,265 @@
+import { openRoom } from './store.js';
+import { grandmaPointer, kidPointer, ICONS } from './art.js';
+import * as ttt from './games/tictactoe.js';
+import * as findletter from './games/findletter.js';
+import { DEFAULT_LETTERS } from './app-constants.js';
+
+const params = new URLSearchParams(location.search);
+const roomId = params.get('room');
+const who = params.get('who') === 'babushka' ? 'babushka' : 'styopa';
+const other = who === 'styopa' ? 'babushka' : 'styopa';
+const NAMES = { styopa: 'Стёпа', babushka: 'Бабушка' };
+const GAMES = { ttt, findletter };
+
+const $ = (sel) => document.querySelector(sel);
+
+if (!roomId || !/^[A-Za-z0-9_-]{6,64}$/.test(roomId)) {
+  $('#app').innerHTML = `
+    <div class="nolink">
+      <h1>Игры с бабушкой</h1>
+      <p>Чтобы играть, откройте ссылку, которую прислала мама.</p>
+      <p><a class="btn" href="parent.html">Я мама: создать комнату</a></p>
+    </div>`;
+} else {
+  start();
+}
+
+async function start() {
+  document.body.classList.add(`me-${who}`);
+  const room = await openRoom(roomId);
+  let state = {};
+  let firstState = true;
+  let lastScreenKey = '';
+  const seen = { celebrate: null, say: null, pings: {} };
+
+  const ctx = {
+    who,
+    other,
+    names: NAMES,
+    mark: who === 'styopa' ? 's' : 'b',
+    get state() {
+      return state;
+    },
+    letters() {
+      const l = state.settings?.letters;
+      return (l && l.length ? l : DEFAULT_LETTERS).split('');
+    },
+    set: (path, value) => room.set(path, value),
+    celebrate() {
+      room.set('celebrate', { n: Math.random() });
+    },
+    say(text, to = 'styopa') {
+      room.set('say', { text, to, n: Math.random() });
+    },
+    speakHere: speak,
+    addStar() {
+      room.set('stars', (state.stars || 0) + 1);
+    },
+    goMenu() {
+      room.set('screen', 'menu');
+    },
+  };
+
+  // Присутствие: раз в 4 секунды отмечаемся, что мы в комнате.
+  const beat = () => room.set(`presence/${who}`, Date.now());
+  beat();
+  setInterval(beat, 4000);
+  room.removeOnDisconnect(`presence/${who}`);
+  room.removeOnDisconnect(`cursors/${who}`);
+  setInterval(() => renderPresence(state), 2000);
+
+  function renderScreen(screen) {
+    const el = $('#screen');
+    const game = GAMES[screen];
+    $('#home').hidden = !game;
+    if (!game) {
+      el.innerHTML = `
+        <div class="menu">
+          <h1 class="menu-title">Во что играем?</h1>
+          <div class="menu-cards">
+            ${Object.values(GAMES)
+              .map(
+                (g) => `<button class="card" data-game="${g.meta.id}">
+                  <span class="card-icon">${ICONS[g.meta.icon]}</span>
+                  <span class="card-title">${g.meta.title}</span>
+                </button>`,
+              )
+              .join('')}
+            <div class="card card-soon">
+              <span class="card-icon">${ICONS.mahjong}</span>
+              <span class="card-title">Маджонг <small>скоро</small></span>
+            </div>
+          </div>
+        </div>`;
+      el.querySelectorAll('[data-game]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const g = GAMES[b.dataset.game];
+          if (!state[g.meta.id] || g.needsRestart?.(state[g.meta.id], ctx)) {
+            room.set(g.meta.id, g.initialState(ctx));
+          }
+          room.set('screen', g.meta.id);
+        }),
+      );
+      return;
+    }
+    if (!state[screen]) {
+      room.set(screen, game.initialState(ctx));
+      return;
+    }
+    game.render(el, state[screen], ctx);
+  }
+
+  $('#home').addEventListener('click', () => ctx.goMenu());
+
+  // Указки: где сейчас мышка или палец каждого.
+  const stage = $('#stage');
+  let lastSent = 0;
+  let pending = null;
+  const toStage = (e) => {
+    const r = stage.getBoundingClientRect();
+    return {
+      x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+    };
+  };
+  const sendCursor = () => {
+    if (!pending) return;
+    room.set(`cursors/${who}`, pending);
+    pending = null;
+    lastSent = Date.now();
+  };
+  stage.addEventListener('pointermove', (e) => {
+    pending = { ...toStage(e), t: Date.now() };
+    const wait = 60 - (Date.now() - lastSent);
+    if (wait <= 0) sendCursor();
+    else setTimeout(sendCursor, wait);
+  });
+  stage.addEventListener('pointerdown', (e) => {
+    const p = toStage(e);
+    pending = { ...p, t: Date.now() };
+    sendCursor();
+    room.set(`pings/${who}`, { ...p, n: Math.random() });
+    ripple(p, who);
+  });
+  // Разблокировать звук на телефонах: озвучка разрешена только после первого касания.
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+    },
+    { once: true },
+  );
+
+  const pointerEl = $('#pointer-other');
+  pointerEl.innerHTML = `<div class="pointer-art">${other === 'babushka' ? grandmaPointer() : kidPointer()}</div>
+    <div class="pointer-name">${NAMES[other]}</div>`;
+  pointerEl.classList.add(`pointer-${other}`);
+  let lastCursorKey = '';
+  let lastCursorAt = 0;
+  function renderPointer(s) {
+    const c = s.cursors?.[other];
+    if (!c) {
+      pointerEl.classList.remove('visible');
+      return;
+    }
+    const key = `${c.x},${c.y},${c.t}`;
+    if (key !== lastCursorKey) {
+      lastCursorKey = key;
+      lastCursorAt = Date.now();
+    }
+    pointerEl.style.left = `${c.x * 100}%`;
+    pointerEl.style.top = `${c.y * 100}%`;
+    pointerEl.classList.toggle('visible', Date.now() - lastCursorAt < 8000);
+  }
+  setInterval(() => renderPointer(state), 1000);
+
+  function renderPings(s, initial) {
+    const p = s.pings?.[other];
+    if (!p) return;
+    if (!initial && seen.pings[other] !== p.n) ripple(p, other);
+    seen.pings[other] = p.n;
+  }
+
+  function renderHeader(s) {
+    $('#stars').textContent = `⭐ ${s.stars || 0}`;
+  }
+
+  function renderPresence(s) {
+    for (const p of ['styopa', 'babushka']) {
+      const t = s.presence?.[p];
+      const online = p === who || (t && Math.abs(Date.now() - t) < 15000);
+      const el = $(`#presence-${p}`);
+      el.classList.toggle('online', !!online);
+      el.title = online ? `${NAMES[p]} здесь` : `${NAMES[p]} пока не в комнате`;
+    }
+  }
+
+  // Подписываемся в самом конце, когда всё выше уже объявлено.
+  room.subscribe((s) => {
+    state = s || {};
+    renderHeader(state);
+    renderPresence(state);
+    renderPointer(state);
+    renderPings(state, firstState);
+    const screen = state.screen || 'menu';
+    const key = JSON.stringify([screen, state[screen], state.settings]);
+    if (key !== lastScreenKey) {
+      lastScreenKey = key;
+      renderScreen(screen);
+    }
+    if (!firstState && state.celebrate && state.celebrate.n !== seen.celebrate) showConfetti();
+    if (!firstState && state.say && state.say.n !== seen.say && (state.say.to === 'all' || state.say.to === who)) {
+      speak(state.say.text);
+    }
+    seen.celebrate = state.celebrate?.n ?? null;
+    seen.say = state.say?.n ?? null;
+    firstState = false;
+  });
+}
+
+function ripple(p, from) {
+  const el = document.createElement('div');
+  el.className = `ripple ripple-${from}`;
+  el.style.left = `${p.x * 100}%`;
+  el.style.top = `${p.y * 100}%`;
+  document.querySelector('#stage').appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function showConfetti() {
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  const bits = ['⭐', '🎉', '✨', '🌟', '💛'];
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement('span');
+    s.textContent = bits[i % bits.length];
+    s.style.left = `${Math.random() * 100}%`;
+    s.style.animationDelay = `${Math.random() * 0.5}s`;
+    s.style.fontSize = `${3 + Math.random() * 3}cqw`;
+    layer.appendChild(s);
+  }
+  document.querySelector('#stage').appendChild(layer);
+  setTimeout(() => layer.remove(), 2600);
+}
+
+let ruVoice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = speechSynthesis.getVoices();
+  ruVoice = voices.find((v) => v.lang?.toLowerCase().startsWith('ru')) || null;
+}
+if ('speechSynthesis' in window) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+export function speak(text) {
+  if (!('speechSynthesis' in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ru-RU';
+  if (ruVoice) u.voice = ruVoice;
+  u.rate = 0.85;
+  u.pitch = 1.1;
+  speechSynthesis.speak(u);
+}
