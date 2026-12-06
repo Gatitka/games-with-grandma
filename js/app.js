@@ -1,7 +1,12 @@
 import { openRoom } from './store.js';
 import { grandmaPointer, kidPointer, ICONS } from './art.js';
 import * as ttt from './games/tictactoe.js';
-import * as findletter from './games/findletter.js';
+import * as makeword from './games/makeword.js';
+import * as sea from './games/battleship.js';
+import * as maze from './games/maze.js';
+import * as sudoku from './games/sudoku.js';
+import * as patterns from './games/patterns.js';
+import * as oddone from './games/oddone.js';
 import { DEFAULT_LETTERS } from './app-constants.js';
 
 const params = new URLSearchParams(location.search);
@@ -9,7 +14,7 @@ const roomId = params.get('room');
 const who = params.get('who') === 'babushka' ? 'babushka' : 'styopa';
 const other = who === 'styopa' ? 'babushka' : 'styopa';
 const NAMES = { styopa: 'Стёпа', babushka: 'Бабушка' };
-const GAMES = { ttt, findletter };
+const GAMES = { makeword, sea, maze, sudoku, patterns, oddone, ttt };
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -83,6 +88,8 @@ async function start() {
   function renderScreen(screen) {
     const el = $('#screen');
     const game = GAMES[screen];
+    // Сбрасываем обработчики, которые игра могла повесить на сам экран (лабиринт).
+    el.onpointerdown = el.onpointermove = el.onpointerup = el.onpointercancel = null;
     $('#home').hidden = !game;
     if (!game) {
       el.innerHTML = `

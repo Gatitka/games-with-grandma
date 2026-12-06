@@ -46,12 +46,18 @@ async function showRoom(id) {
     </section>
     <section>
       <h2>Какие буквы учим</h2>
-      <p class="note">Нажмите на букву, чтобы включить или выключить её. В игре «Найди букву» Стёпа будет искать только включённые буквы.</p>
+      <p class="note">Нажмите на букву, чтобы включить или выключить её. В игре «Сложи слово» будут слова только из включённых букв.</p>
       <div class="alphabet" id="alphabet"></div>
       <div class="letters-actions">
         <button class="btn" id="none">Снять все</button>
         <span id="saved" class="note"></span>
       </div>
+    </section>
+    <section>
+      <h2>Свои слова</h2>
+      <p class="note">По одному слову в строке, через пробел можно добавить картинку-эмодзи, например «КОТ 🐱». Свои слова попадаются в игре всегда, даже с новыми буквами.</p>
+      <textarea id="words" rows="5" placeholder="КОТ 🐱&#10;СТЁПА 👦&#10;БАБУШКА 👵"></textarea>
+      <div class="letters-actions"><button class="btn" id="save-words">Сохранить слова</button><span id="words-saved" class="note"></span></div>
     </section>
     <section>
       <h2>Звёздочки</h2>
@@ -91,11 +97,17 @@ async function showRoom(id) {
     save(letters.includes(l) ? letters.replace(l, '') : letters + l);
   });
   el.querySelector('#none').addEventListener('click', () => save(''));
+  const wordsEl = el.querySelector('#words');
+  el.querySelector('#save-words').addEventListener('click', () => {
+    room.set('settings/words', wordsEl.value.trim());
+    el.querySelector('#words-saved').textContent = 'Сохранено';
+  });
   el.querySelector('#reset-stars').addEventListener('click', () => room.set('stars', 0));
 
   room.subscribe((s) => {
     if (typeof s.settings?.letters === 'string') letters = s.settings.letters;
     el.querySelector('#stars-count').textContent = s.stars || 0;
+    if (document.activeElement !== wordsEl && typeof s.settings?.words === 'string') wordsEl.value = s.settings.words;
     draw();
   });
 }

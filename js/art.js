@@ -161,6 +161,49 @@ export const ICONS = {
     <text x="27" y="86" font-size="28" font-weight="800" text-anchor="middle" fill="#3b2a20" font-family="Arial">О</text>
     <text x="73" y="86" font-size="28" font-weight="800" text-anchor="middle" fill="#3b2a20" font-family="Arial">С</text>
   </svg>`,
+  makeword: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <text x="50" y="44" font-size="38" text-anchor="middle">🐱</text>
+    <rect x="8" y="58" width="26" height="30" rx="6" fill="#ffd54a" stroke="#b38b00" stroke-width="3"/>
+    <rect x="37" y="58" width="26" height="30" rx="6" fill="#8fd18f" stroke="#2e7d32" stroke-width="3"/>
+    <rect x="66" y="58" width="26" height="30" rx="6" fill="#9cc7f5" stroke="#1f5fa8" stroke-width="3"/>
+    <text x="21" y="81" font-size="20" font-weight="800" text-anchor="middle" fill="#3b2a20" font-family="Arial">К</text>
+    <text x="50" y="81" font-size="20" font-weight="800" text-anchor="middle" fill="#3b2a20" font-family="Arial">О</text>
+    <text x="79" y="81" font-size="20" font-weight="800" text-anchor="middle" fill="#3b2a20" font-family="Arial">Т</text>
+  </svg>`,
+  sea: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <rect x="8" y="8" width="84" height="84" rx="8" fill="#cfe8ff" stroke="#1f5fa8" stroke-width="3"/>
+    <path d="M36 8 V92 M64 8 V92 M8 36 H92 M8 64 H92" stroke="#1f5fa8" stroke-width="2" opacity=".5"/>
+    <rect x="12" y="40" width="48" height="20" rx="9" fill="#6b7a8f" stroke="#3b4658" stroke-width="3"/>
+    <text x="78" y="28" font-size="20" text-anchor="middle">💥</text>
+    <circle cx="78" cy="78" r="4" fill="#1f5fa8"/>
+  </svg>`,
+  maze: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <rect x="10" y="10" width="80" height="80" fill="#fffdf6" stroke="#6b4b8a" stroke-width="4"/>
+    <path d="M30 10 V70 M50 30 V90 M70 10 V70 M10 50 H30 M70 50 H90" stroke="#6b4b8a" stroke-width="4" fill="none"/>
+    <polyline points="20,20 20,80 40,80 40,20 60,20 60,80 80,80" fill="none" stroke="#2e9d4f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+  </svg>`,
+  sudoku: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <rect x="10" y="10" width="80" height="80" rx="6" fill="#fff" stroke="#6b4b8a" stroke-width="4"/>
+    <path d="M30 10 V90 M70 10 V90 M10 30 H90 M10 70 H90" stroke="#c9b8dd" stroke-width="2"/>
+    <path d="M50 10 V90 M10 50 H90" stroke="#6b4b8a" stroke-width="4"/>
+    <g font-family="Arial" font-weight="800" font-size="15" text-anchor="middle" fill="#3b2a20">
+      <text x="20" y="26">1</text><text x="60" y="26">3</text><text x="40" y="46">4</text><text x="80" y="66">2</text><text x="20" y="86" fill="#3b82f6">2</text><text x="60" y="86">4</text>
+    </g>
+  </svg>`,
+  patterns: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <g transform="translate(18 34) scale(.3)"><path d="M0 -44 L34 -6 L14 -6 L14 40 L-14 40 L-14 -6 L-34 -6 Z" fill="#e74c3c"/></g>
+    <g transform="translate(50 34) rotate(90) scale(.3)"><path d="M0 -44 L34 -6 L14 -6 L14 40 L-14 40 L-14 -6 L-34 -6 Z" fill="#e74c3c"/></g>
+    <g transform="translate(82 34) rotate(180) scale(.3)"><path d="M0 -44 L34 -6 L14 -6 L14 40 L-14 40 L-14 -6 L-34 -6 Z" fill="#e74c3c"/></g>
+    <rect x="34" y="56" width="32" height="32" rx="6" fill="#fff" stroke="#6b4b8a" stroke-width="3" stroke-dasharray="5 4"/>
+    <text x="50" y="80" font-size="22" font-weight="800" text-anchor="middle" fill="#6b4b8a" font-family="Arial">?</text>
+  </svg>`,
+  oddone: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <text x="28" y="42" font-size="30" text-anchor="middle">🍎</text>
+    <text x="72" y="42" font-size="30" text-anchor="middle">🍐</text>
+    <text x="28" y="86" font-size="30" text-anchor="middle">🍌</text>
+    <text x="72" y="86" font-size="30" text-anchor="middle">🚗</text>
+    <circle cx="72" cy="76" r="20" fill="none" stroke="#e74c3c" stroke-width="4"/>
+  </svg>`,
   mahjong: `<svg viewBox="0 0 100 100" width="100%" height="100%">
     <rect x="14" y="22" width="34" height="46" rx="6" fill="#fffaf0" stroke="#8a6d3b" stroke-width="3"/>
     <rect x="30" y="34" width="34" height="46" rx="6" fill="#fffaf0" stroke="#8a6d3b" stroke-width="3"/>

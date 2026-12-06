@@ -6,12 +6,15 @@ import { FIREBASE_CONFIG } from './config.js';
 
 // Версия Firebase SDK в js/vendor: 13.4.0
 
+// ?local=1 в адресе включает домашний режим даже при настроенном Firebase (для проверки).
+const forceLocal = new URLSearchParams(location.search).has('local');
+
 export function isOnlineMode() {
-  return !!FIREBASE_CONFIG;
+  return !!FIREBASE_CONFIG && !forceLocal;
 }
 
 export async function openRoom(roomId) {
-  if (FIREBASE_CONFIG) return openFirebaseRoom(roomId);
+  if (isOnlineMode()) return openFirebaseRoom(roomId);
   return openLocalRoom(roomId);
 }
 
@@ -48,7 +51,9 @@ async function openFirebaseRoom(roomId) {
       return () => listeners.delete(cb);
     },
     set(path, value) {
-      return db.set(db.ref(database, `${roomPath}/${path}`), value ?? null);
+      // JSON-круг убирает undefined: Firebase отказывается их сохранять.
+      const clean = value === undefined || value === null ? null : JSON.parse(JSON.stringify(value));
+      return db.set(db.ref(database, `${roomPath}/${path}`), clean);
     },
     removeOnDisconnect(path) {
       db.onDisconnect(db.ref(database, `${roomPath}/${path}`)).remove();
