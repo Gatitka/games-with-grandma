@@ -1,4 +1,5 @@
-import { piece, PIECE_SETS } from '../art.js';
+import { piece, PIECE_SETS, CATS, ROBOTS } from '../art.js';
+import { pick, shuffle } from '../util.js';
 
 export const meta = { id: 'ttt', title: 'Крестики-нолики', icon: 'ttt' };
 
@@ -9,8 +10,24 @@ const LINES = [
 ];
 const WHO_OF = { s: 'styopa', b: 'babushka' };
 
+// Новая пара рожиц для режима, по возможности не повторяя прошлую.
+function newFaces(mode, prev = {}) {
+  for (let k = 0; k < 10; k++) {
+    let s, b;
+    if (mode === 'robots') [s, b] = shuffle(ROBOTS);
+    else if (mode === 'catrobot') [s, b] = Math.random() < 0.5 ? [pick(CATS), pick(ROBOTS)] : [pick(ROBOTS), pick(CATS)];
+    else [s, b] = shuffle(CATS);
+    if (s !== prev.ps && b !== prev.pb && s !== prev.pb && b !== prev.ps) return { ps: s, pb: b };
+  }
+  return { ps: 'catShock', pb: 'catGrumpy' };
+}
+
 export function initialState() {
-  return { board: '.........', turn: 's', first: 's', set: 'memecats', winner: null, line: null };
+  return { board: '.........', turn: 's', first: 's', set: 'memecats', ...newFaces('memecats'), winner: null, line: null };
+}
+
+export function needsRestart(st) {
+  return !st.ps || !PIECE_SETS[st.set];
 }
 
 function findWinner(board) {
@@ -25,15 +42,15 @@ function findWinner(board) {
 }
 
 export function render(el, st, ctx) {
-  const set = PIECE_SETS[st.set] || PIECE_SETS.memecats;
-  const pieceOf = (m) => piece(set[m]);
+  const faces = { s: st.ps || 'catShock', b: st.pb || 'catGrumpy' };
+  const pieceOf = (m) => piece(faces[m]);
   const line = st.line ? st.line.split('').map(Number) : [];
   const myTurn = !st.winner && st.turn === ctx.mark;
 
   let status;
   if (st.winner === 'draw') status = 'Ничья! Ещё разок?';
   else if (st.winner) status = `Победа: ${ctx.names[WHO_OF[st.winner]]}!`;
-  else status = myTurn ? 'Твой ход!' : `Ходит ${ctx.names[WHO_OF[st.turn]].toLowerCase()}…`;
+  else status = myTurn ? 'Твой ход!' : `Ходит ${ctx.names[WHO_OF[st.turn]].replace('Бабушка', 'бабушка')}…`;
   const statusPiece = st.winner && st.winner !== 'draw' ? st.winner : st.turn;
 
   el.innerHTML = `
@@ -101,10 +118,10 @@ export function render(el, st, ctx) {
     }),
   );
   el.querySelectorAll('.set-btn').forEach((b) =>
-    b.addEventListener('click', () => ctx.set('ttt/set', b.dataset.set)),
+    b.addEventListener('click', () => ctx.set('ttt', { ...st, set: b.dataset.set, ...newFaces(b.dataset.set, st) })),
   );
   el.querySelector('.again').addEventListener('click', () => {
     const first = st.first === 's' ? 'b' : 's';
-    ctx.set('ttt', { ...st, board: '.........', turn: first, first, winner: null, line: null });
+    ctx.set('ttt', { ...st, ...newFaces(st.set, st), board: '.........', turn: first, first, winner: null, line: null });
   });
 }

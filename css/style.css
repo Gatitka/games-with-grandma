@@ -122,11 +122,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .set-btn.active { border-color: var(--accent); background: #f3eafc; }
 .again { font-size: 2.4cqw; }
 .ttt-board {
-  width: 64cqh; height: 64cqh; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqh;
+  width: 64cqh; height: 64cqh; flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1.6cqh;
   background: #e8d5b8; padding: 1.6cqh; border-radius: 3cqh;
 }
 .cell {
   border: none; border-radius: 2cqh; background: #fff; padding: 1.6cqh; display: grid; place-items: center;
+  min-width: 0; min-height: 0; overflow: hidden;
 }
 .cell.free:hover { background: #fff8d6; }
 .cell.win { background: #fff09a; box-shadow: inset 0 0 0 .8cqh #ffcc00; }
@@ -353,3 +354,29 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mj-lvl small { color: #8a7a65; font-size: 1.3cqw; }
 .mj-lvl.done { background: #e6f7e0; }
 .mj-lvl.next { box-shadow: 0 0 0 4px #ffb300, 0 4px 0 #d9c7ad; }
+.maze-head { stroke: #fff; stroke-width: 1.2; }
+
+/* Телефон боком: панель сбоку, чтобы поле было выше и крупнее */
+@media (max-height: 500px) and (orientation: landscape) {
+  #app { flex-direction: row; }
+  .bar { flex-direction: column; height: auto; width: 74px; padding: 6px 4px; gap: 8px; justify-content: flex-start; }
+  .presence { flex: 0 0 auto; flex-direction: column; gap: 4px; align-items: stretch; }
+  .who { font-size: 12px; padding: 3px 6px; text-align: center; }
+  .stars { min-width: 0; text-align: center; font-size: 15px; }
+  .stage-wrap { padding: 4px 4px 4px 0; }
+}
+
+/* Морской бой: корабли сбоку, перетаскивание */
+.sea { position: relative; }
+.sea-boards.sea-setup { gap: 3cqw; }
+.sea-setup .sea-board, .sea-dock { touch-action: none; }
+.sea-dock { display: flex; flex-direction: column; gap: 2.4cqh; padding: 1.6cqh; background: #f1e6d3; border-radius: 1.6cqw; min-width: 34cqh; height: 52cqh; justify-content: center; }
+.sea-dock-ship { display: flex; gap: .6cqw; cursor: grab; }
+.sea-dock-ship span, .sea-ghost span { width: 9.2cqh; height: 9.2cqh; border-radius: .8cqw; background: #7b8aa0; box-shadow: inset 0 0 0 .3cqw #4a5568; display: block; }
+.sea-dock-ship.placed { cursor: default; }
+.sea-dock-ship.placed span { background: transparent; box-shadow: inset 0 0 0 .25cqw #cdbb9f; }
+.sea-ghost { position: absolute; display: flex; gap: 0; pointer-events: none; z-index: 30; opacity: .85; filter: drop-shadow(0 .6cqw .6cqw rgba(0,0,0,.25)); }
+.sea-ghost.vert { flex-direction: column; }
+.sea-ghost span { width: var(--cell); height: var(--cell); }
+.sea-cell.drop-ok { background: #a7e8a0; }
+.sea-cell.drop-bad { background: #ffb4a8; }

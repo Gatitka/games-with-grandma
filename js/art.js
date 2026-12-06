@@ -106,6 +106,75 @@ const PIECES = {
   <path d="M42 74 q8 6 16 0" fill="none" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>
   <path d="M47 76 h8 v8 a4 4 0 0 1 -8 0 z" fill="#f2788a" stroke="#b04a5a" stroke-width="2"/>
 </svg>`,
+  // Хохочет до слёз.
+  catLaugh: catBase('#f2b766', '#ffd9b0', '#8a5212', `
+    <path d="M26 54 l10 -6 l-10 -6 M74 54 l-10 -6 l10 -6" fill="none" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 58 q-4 10 0 14 q4 -4 0 -14 z M78 58 q-4 10 0 14 q4 -4 0 -14 z" fill="#7cc6ff" stroke="#3a8ad0" stroke-width="1.5"/>
+    <ellipse cx="50" cy="62" rx="4" ry="3" fill="#e86a7a"/>
+    <path d="M32 68 Q50 96 68 68 Z" fill="#7a1f2a" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M40 84 q10 8 20 0" fill="#f2788a"/>`),
+  // Влюблённый: глаза-сердечки.
+  catLove: catBase('#ffffff', '#ffc6d6', '#8a7080', `
+    <path d="M36 60 l-9 -9 a5 5 0 0 1 9 -6 a5 5 0 0 1 9 6 z" fill="#ff3d6e" stroke="#a8123c" stroke-width="2"/>
+    <path d="M64 60 l-9 -9 a5 5 0 0 1 9 -6 a5 5 0 0 1 9 6 z" fill="#ff3d6e" stroke="#a8123c" stroke-width="2"/>
+    <circle cx="24" cy="70" r="5" fill="#ff9ab4" opacity="0.8"/><circle cx="76" cy="70" r="5" fill="#ff9ab4" opacity="0.8"/>
+    <ellipse cx="50" cy="66" rx="4" ry="3" fill="#ff7a9a"/>
+    <path d="M42 74 q8 8 16 0" fill="none" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>`),
+  // Хитрый: полуприкрытые глаза, одна бровь вверх, ухмылка.
+  catSly: catBase('#e8833a', '#ffc9a0', '#7a3a0a', `
+    <path d="M26 44 L44 48 M56 42 L74 38" stroke="#7a3a0a" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M28 56 h16 a8 6 0 0 1 -16 0 z" fill="#c8f05a" stroke="#7a3a0a" stroke-width="2.5"/>
+    <path d="M56 54 h16 a8 7 0 0 1 -16 0 z" fill="#c8f05a" stroke="#7a3a0a" stroke-width="2.5"/>
+    <rect x="35" y="55" width="2.5" height="6" fill="${OUT}"/><rect x="63" y="53" width="2.5" height="7" fill="${OUT}"/>
+    <ellipse cx="50" cy="66" rx="4" ry="3" fill="#d4566a"/>
+    <path d="M38 76 Q54 82 64 70" fill="none" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round"/>`),
+  // Умоляющий: огромные блестящие глаза.
+  catPlead: catBase('#9a9aa8', '#e8cfd8', '#40404c', `
+    <circle cx="35" cy="56" r="12" fill="${OUT}"/><circle cx="65" cy="56" r="12" fill="${OUT}"/>
+    <circle cx="39" cy="51" r="4.5" fill="#fff"/><circle cx="69" cy="51" r="4.5" fill="#fff"/>
+    <circle cx="31" cy="61" r="2" fill="#fff"/><circle cx="61" cy="61" r="2" fill="#fff"/>
+    <path d="M24 40 L42 44 M76 40 L58 44" stroke="#40404c" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="50" cy="70" rx="4" ry="3" fill="#e07a9a"/>
+    <path d="M44 80 q6 -4 12 0" fill="none" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>`),
+  // Сердитый: шипит, клыки.
+  catAngry: catBase('#3d3d44', '#8a6a7a', '#111', `
+    <path d="M24 44 L44 54 M76 44 L56 54" stroke="#ffd23d" stroke-width="4" stroke-linecap="round"/>
+    <path d="M28 56 l14 4 l-14 4 z M72 56 l-14 4 l14 4 z" fill="#ffd23d"/>
+    <ellipse cx="50" cy="68" rx="4" ry="3" fill="#e86a7a"/>
+    <path d="M34 76 Q50 70 66 76 Q50 92 34 76 Z" fill="#7a1f2a" stroke="#111" stroke-width="2.5"/>
+    <path d="M40 75 l3 7 l3 -7 M54 75 l3 7 l3 -7" fill="#fff"/>`),
+  // Сонный: глаза-чёрточки и «Z».
+  catSleepy: catBase('#f6d7a6', '#f7c6c6', '#8c6d3f', `
+    <path d="M28 58 q8 5 16 0 M56 58 q8 5 16 0" fill="none" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse cx="50" cy="66" rx="4" ry="3" fill="#e86a7a"/>
+    <ellipse cx="50" cy="79" rx="4" ry="3" fill="#5a1f1f"/>
+    <text x="70" y="22" font-size="18" font-weight="900" fill="#4a7ad0" font-family="sans-serif">Z</text>
+    <text x="84" y="10" font-size="12" font-weight="900" fill="#4a7ad0" font-family="sans-serif">z</text>`),
+  // Крутой: тёмные очки.
+  catCool: catBase('#c9c9c9', '#f0d0d8', '#505050', `
+    <path d="M22 50 h56 v4 h-2 a12 10 0 0 1 -24 0 h-4 a12 10 0 0 1 -24 0 h-2 z" fill="#1a1a1a"/>
+    <path d="M30 52 l8 -2 M58 52 l8 -2" stroke="#fff" stroke-width="2" opacity="0.7"/>
+    <ellipse cx="50" cy="68" rx="4" ry="3" fill="#e86a7a"/>
+    <path d="M40 78 Q52 84 62 74" fill="none" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round"/>`),
+  // Дразнится: язык.
+  catTongue: catBase('#f4a340', '#ffd2a8', '#8a4b12', `
+    <path d="M28 54 l8 -6 l8 6" fill="none" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="64" cy="52" r="6" fill="${OUT}"/><circle cx="66" cy="50" r="2" fill="#fff"/>
+    <ellipse cx="50" cy="66" rx="4" ry="3" fill="#e86a7a"/>
+    <path d="M38 74 h24" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M44 74 h12 v8 a6 6 0 0 1 -12 0 z" fill="#f2788a" stroke="#b04a5a" stroke-width="2"/>`),
+  robotGreen: robot('#4cc26a', '#1d5a2c', `
+    <path d="M30 50 q7 -10 14 0 M56 50 q7 -10 14 0" fill="none" stroke="${OUT}" stroke-width="4"/>
+    <rect x="30" y="62" width="40" height="10" fill="#fff" stroke="#1d5a2c" stroke-width="2"/>
+    <path d="M30 62 h40 v4 h-40 z" fill="#ffd54a"/>`),
+  robotPurple: robot('#9b6ad6', '#3e2066', `
+    <path d="M28 40 L44 46 M72 40 L56 46" stroke="#3e2066" stroke-width="4"/>
+    <rect x="30" y="48" width="14" height="10" fill="#ff4d4d"/><rect x="56" y="48" width="14" height="10" fill="#ff4d4d"/>
+    <path d="M34 72 h32" stroke="#3e2066" stroke-width="4"/><path d="M38 68 v8 M46 68 v8 M54 68 v8 M62 68 v8" stroke="#3e2066" stroke-width="2"/>`),
+  robotGold: robot('#f2c230', '#7a5a00', `
+    <circle cx="37" cy="50" r="9" fill="#fff" stroke="#7a5a00" stroke-width="2.5"/><circle cx="63" cy="50" r="9" fill="#fff" stroke="#7a5a00" stroke-width="2.5"/>
+    <circle cx="37" cy="50" r="2" fill="${OUT}"/><circle cx="63" cy="50" r="2" fill="${OUT}"/>
+    <ellipse cx="50" cy="72" rx="6" ry="6" fill="#5a1f1f"/>`),
   robotBlue: robot('#4a90e2', '#1f3f6b', `
     <rect x="30" y="42" width="14" height="14" fill="#fff"/><rect x="56" y="42" width="14" height="14" fill="#fff"/>
     <rect x="36" y="46" width="6" height="6" fill="${OUT}"/><rect x="58" y="46" width="6" height="6" fill="${OUT}"/>
@@ -133,10 +202,13 @@ function robot(body, stroke, face) {
 </svg>`;
 }
 
+export const CATS = ['catShock', 'catGrumpy', 'catHappy', 'catLaugh', 'catLove', 'catSly', 'catPlead', 'catAngry', 'catSleepy', 'catCool', 'catTongue'];
+export const ROBOTS = ['robotBlue', 'robotOrange', 'robotGreen', 'robotPurple', 'robotGold'];
+// Режимы: каждый новый раунд берём новую пару рожиц из пула.
 export const PIECE_SETS = {
-  memecats: { name: 'Смешные коты', s: 'catShock', b: 'catGrumpy' },
-  catdog: { name: 'Кот и собака', s: 'catHappy', b: 'dog' },
-  robots: { name: 'Роботы', s: 'robotBlue', b: 'robotOrange' },
+  memecats: { name: 'Коты', s: 'catShock', b: 'catGrumpy' },
+  catrobot: { name: 'Кот и робот', s: 'catLaugh', b: 'robotBlue' },
+  robots: { name: 'Роботы', s: 'robotGreen', b: 'robotPurple' },
 };
 
 export function piece(name) {

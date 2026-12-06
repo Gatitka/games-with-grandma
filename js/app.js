@@ -126,6 +126,7 @@ async function start() {
   }
 
   $('#home').addEventListener('click', () => ctx.goMenu());
+  setupFullscreen();
 
   // Указки: где сейчас мышка или палец каждого.
   const stage = $('#stage');
@@ -189,13 +190,20 @@ async function start() {
   pointerEl.classList.add(`pointer-${other}`);
   let lastCursorKey = '';
   let lastCursorAt = 0;
+  // Игра может спрятать или перенести указку соперника (морской бой).
+  const viewOf = (s, c) => {
+    const screen = s.screen || 'menu';
+    const g = GAMES[screen];
+    return g?.pointerView ? g.pointerView(s[screen], c, ctx, $('#screen')) : c;
+  };
   function renderPointer(s) {
-    const c = s.cursors?.[other];
+    const raw = s.cursors?.[other];
+    const c = raw && viewOf(s, raw);
     if (!c) {
       pointerEl.classList.remove('visible');
       return;
     }
-    const key = `${c.x},${c.y},${c.t}`;
+    const key = `${raw.x},${raw.y},${raw.t}`;
     if (key !== lastCursorKey) {
       lastCursorKey = key;
       lastCursorAt = Date.now();
@@ -209,7 +217,8 @@ async function start() {
   function renderPings(s, initial) {
     const p = s.pings?.[other];
     if (!p) return;
-    if (!initial && seen.pings[other] !== p.n) ripple(p, other);
+    const v = viewOf(s, p);
+    if (!initial && seen.pings[other] !== p.n && v) ripple(v, other);
     seen.pings[other] = p.n;
   }
 
@@ -232,7 +241,6 @@ async function start() {
     state = s || {};
     renderHeader(state);
     renderPresence(state);
-    renderPointer(state);
     renderPings(state, firstState);
     const screen = state.screen || 'menu';
     const key = JSON.stringify([screen, state[screen], state.settings]);
@@ -240,6 +248,7 @@ async function start() {
       lastScreenKey = key;
       renderScreen(screen);
     }
+    renderPointer(state);
     if (!firstState && state.celebrate && state.celebrate.n !== seen.celebrate) showConfetti();
     if (!firstState && state.say && state.say.n !== seen.say && (state.say.to === 'all' || state.say.to === who)) {
       speak(state.say.text);
@@ -295,4 +304,23 @@ export function speak(text) {
   u.rate = 0.85;
   u.pitch = 1.1;
   speechSynthesis.speak(u);
+}
+
+// На телефоне: кнопка «на весь экран», чтобы панель браузера не съедала место.
+function setupFullscreen() {
+  const btn = document.querySelector('#fullscreen');
+  const can = document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches;
+  if (!can) return;
+  btn.hidden = false;
+  btn.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else {
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        await screen.orientation?.lock?.('landscape').catch(() => {});
+      }
+    } catch (e) {
+      console.warn('fullscreen', e);
+    }
+  });
 }

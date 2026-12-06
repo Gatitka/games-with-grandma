@@ -106,8 +106,6 @@ export function render(el, st, ctx) {
           ? `<div class="fl-foot">${st.solved ? '<button class="btn btn-big next">Дальше</button>' : ''}</div>`
           : `<div class="fl-foot grandma-tools">
               <span class="hint-text">Стёпа складывает, бабушка помогает${limited ? ' · знакомых букв пока мало, попадаются слова с новой буквой' : ''}</span>
-              <button class="btn say">🔊 Сказать Стёпе слово</button>
-              <button class="btn hint" ${st.hint || st.solved ? 'disabled' : ''}>Подсказка: какая буква дальше</button>
               <button class="btn next">Другое слово</button>
             </div>`
       }

@@ -3,9 +3,8 @@ import { shuffle } from '../util.js';
 export const meta = { id: 'maze', title: 'Лабиринт', icon: 'maze' };
 
 const SIZES = {
-  small: { w: 6, h: 4, name: 'Маленький' },
   medium: { w: 9, h: 6, name: 'Средний' },
-  big: { w: 13, h: 8, name: 'Большой' },
+  big: { w: 12, h: 7, name: 'Большой' },
 };
 
 // Стены: для каждой клетки два бита. 1 = стена справа, 2 = стена снизу.
@@ -37,13 +36,17 @@ function generate(w, h) {
   return walls.join('');
 }
 
-export function newMaze(size = 'small') {
-  const { w, h } = SIZES[size];
+export function newMaze(size = 'medium') {
+  const { w, h } = SIZES[size] || SIZES.medium;
   return { size, w, h, walls: generate(w, h), paths: { styopa: '0', babushka: '0' }, solved: '' };
 }
 
 export function initialState() {
-  return newMaze('small');
+  return newMaze('medium');
+}
+
+export function needsRestart(st) {
+  return !SIZES[st.size];
 }
 
 function open(st, a, b) {
@@ -86,7 +89,7 @@ export function render(el, st, ctx) {
   const [ex, ey] = center(exit);
   const head = (who) => {
     const [x, y] = center(paths[who][paths[who].length - 1]);
-    return `<circle class="maze-head maze-head-${who}" cx="${x}" cy="${y}" r="${cell * 0.28}"/>`;
+    return `<circle class="maze-head maze-head-${who}" cx="${x}" cy="${y}" r="${cell * 0.36}"/>`;
   };
 
   el.innerHTML = `
@@ -97,6 +100,7 @@ export function render(el, st, ctx) {
           ${Object.entries(SIZES)
             .map(([id, s]) => `<button class="btn size ${id === st.size ? 'active' : ''}" data-size="${id}">${s.name}</button>`)
             .join('')}
+          <button class="btn undo">↩ Шаг назад</button>
           <button class="btn clear-mine">Стереть мою линию</button>
         </div>
       </div>
@@ -112,30 +116,64 @@ export function render(el, st, ctx) {
     </div>`;
 
   el.querySelectorAll('.size').forEach((b) => b.addEventListener('click', () => ctx.set('maze', newMaze(b.dataset.size))));
+  el.querySelector('.undo').addEventListener('click', () => {
+    const mine = parsePath(st.paths?.[ctx.who]);
+    if (mine.length > 1) ctx.set(`maze/paths/${ctx.who}`, mine.slice(0, -1).join(','));
+  });
   el.querySelector('.clear-mine').addEventListener('click', () => ctx.set(`maze/paths/${ctx.who}`, '0'));
 
   const svg = el.querySelector('.maze-svg');
-  const cellAt = (e) => {
+  const pointAt = (e) => {
     const pt = svg.createSVGPoint();
     pt.x = e.clientX;
     pt.y = e.clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  };
+  const cellAt = (e) => {
+    const p = pointAt(e);
     const cx = Math.floor(p.x / cell);
     const cy = Math.floor(p.y / cell);
     if (cx < 0 || cy < 0 || cx >= w || cy >= h) return -1;
     return cy * w + cx;
   };
+  const nbrs = (a) => [a + 1, a - 1, a + w, a - w].filter((b) => b >= 0 && b < w * h && open(st, a, b));
+  // Короткий путь по проходам (до 3 шагов), чтобы быстрый палец не застревал.
+  const route = (from, to, avoid) => {
+    const prev = new Map([[from, -1]]);
+    let layer = [from];
+    for (let d = 0; d < 3 && layer.length; d++) {
+      const next = [];
+      for (const a of layer)
+        for (const b of nbrs(a)) {
+          if (prev.has(b) || avoid.has(b)) continue;
+          prev.set(b, a);
+          if (b === to) {
+            const r = [];
+            for (let x = to; x !== from; x = prev.get(x)) r.unshift(x);
+            return r;
+          }
+          next.push(b);
+        }
+      layer = next;
+    }
+    return null;
+  };
+  // Линия продолжается только от конца. Стена или своя линия ничего не стирают: линия просто ждёт.
   const extend = (c) => {
     const path = localPath;
     const last = path[path.length - 1];
     if (c < 0 || c === last) return false;
     const at = path.indexOf(c);
     if (at >= 0) {
-      path.length = at + 1; // назад по своей линии: стираем хвост
-      return true;
+      if (at >= path.length - 3) {
+        path.length = at + 1; // медленно назад по своей линии
+        return true;
+      }
+      return false;
     }
-    if (open(st, last, c)) {
-      path.push(c);
+    const r = route(last, c, new Set(path));
+    if (r) {
+      path.push(...r);
       return true;
     }
     return false;
@@ -150,12 +188,14 @@ export function render(el, st, ctx) {
   // Обработчики висят на самом экране: при перерисовке SVG заменяется, а линия рисуется дальше.
   el.onpointerdown = (e) => {
     if (!e.target.closest('.maze-svg')) return;
-    const c = cellAt(e);
     const mine = parsePath(st.paths?.[ctx.who]);
-    if (c < 0 || !mine.includes(c)) return;
+    const [hx, hy] = center(mine[mine.length - 1]);
+    const p = pointAt(e);
+    if (Math.hypot(p.x - hx, p.y - hy) > cell * 1.6) return; // начинать можно только у конца линии
     e.preventDefault();
     drawing = true;
-    localPath = mine.slice(0, mine.indexOf(c) + 1);
+    localPath = mine.slice();
+    extend(cellAt(e));
     el.setPointerCapture?.(e.pointerId);
     render(el, st, ctx);
     send();
