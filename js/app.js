@@ -140,7 +140,24 @@ async function start() {
     pending = null;
     lastSent = Date.now();
   };
+  // Своя указка: вместо маленькой стрелки мышки на своём экране тоже видна крупная картинка.
+  const meEl = $('#pointer-me');
+  meEl.innerHTML = `<div class="pointer-art">${who === 'babushka' ? grandmaPointer() : kidPointer()}</div>`;
+  meEl.classList.add(`pointer-${who}`);
+  const moveMe = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const p = toStage(e);
+    meEl.style.left = `${p.x * 100}%`;
+    meEl.style.top = `${p.y * 100}%`;
+    meEl.classList.add('visible');
+    stage.classList.add('mouse-in');
+  };
+  stage.addEventListener('pointerleave', () => {
+    meEl.classList.remove('visible');
+    stage.classList.remove('mouse-in');
+  });
   stage.addEventListener('pointermove', (e) => {
+    moveMe(e);
     pending = { ...toStage(e), t: Date.now() };
     const wait = 60 - (Date.now() - lastSent);
     if (wait <= 0) sendCursor();

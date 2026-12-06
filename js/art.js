@@ -2,43 +2,56 @@
 
 const OUT = '#3b2a20';
 
+function hand(skin, line, sleeve, sleeveLine) {
+  // Кончик пальца в точке (4,4): именно туда показывает указка.
+  return `
+  <g transform="translate(4,4) rotate(-45)">
+    <rect x="-6" y="-2" width="12" height="36" rx="6" fill="${skin}" stroke="${line}" stroke-width="2.5"/>
+  </g>
+  <ellipse cx="34" cy="34" rx="15" ry="13" transform="rotate(45 34 34)" fill="${skin}" stroke="${line}" stroke-width="2.5"/>
+  <path d="M40 24 q8 2 6 10 M28 42 q4 8 12 6" fill="none" stroke="${line}" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M38 50 l14 -14 l12 12 l-14 14 z" fill="${sleeve}" stroke="${sleeveLine}" stroke-width="2.5" stroke-linejoin="round"/>`;
+}
+
 export function grandmaPointer() {
-  // Кончик пальца в точке (4,4): именно туда показывает бабушка.
+  // Бабушка по фото: светлое каре с чёлкой набок, широкая улыбка, светлая кофта.
+  const hair = '#d9b27a';
+  const hairLine = '#a57c45';
   return `
 <svg viewBox="0 0 120 125" width="100%" height="100%" aria-hidden="true">
-  <g transform="translate(4,4) rotate(-45)">
-    <rect x="-6" y="-2" width="12" height="36" rx="6" fill="#f5c9a6" stroke="#b9805e" stroke-width="2.5"/>
-  </g>
-  <ellipse cx="34" cy="34" rx="15" ry="13" transform="rotate(45 34 34)" fill="#f5c9a6" stroke="#b9805e" stroke-width="2.5"/>
-  <path d="M40 24 q8 2 6 10 M28 42 q4 8 12 6" fill="none" stroke="#b9805e" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M38 50 l14 -14 l10 10 l-14 14 z" fill="#b48ad6" stroke="#6b4b8a" stroke-width="2.5" stroke-linejoin="round"/>
-  <circle cx="82" cy="50" r="11" fill="#dcdce4" stroke="#8d8d99" stroke-width="2.5"/>
-  <circle cx="82" cy="84" r="30" fill="#f8d4b6" stroke="#b9805e" stroke-width="3"/>
-  <path d="M52 82 q0 -30 30 -30 q30 0 30 30 q-6 -16 -30 -18 q-24 2 -30 18 z" fill="#dcdce4" stroke="#8d8d99" stroke-width="2.5"/>
-  <circle cx="71" cy="86" r="8" fill="#fff" fill-opacity="0.5" stroke="#6b4b8a" stroke-width="2.5"/>
-  <circle cx="93" cy="86" r="8" fill="#fff" fill-opacity="0.5" stroke="#6b4b8a" stroke-width="2.5"/>
-  <path d="M79 86 h6" stroke="#6b4b8a" stroke-width="2.5"/>
-  <circle cx="71" cy="87" r="2.5" fill="${OUT}"/>
-  <circle cx="93" cy="87" r="2.5" fill="${OUT}"/>
-  <circle cx="64" cy="99" r="4.5" fill="#f4a0a0" opacity="0.7"/>
-  <circle cx="100" cy="99" r="4.5" fill="#f4a0a0" opacity="0.7"/>
-  <path d="M73 101 q9 8 18 0" fill="none" stroke="${OUT}" stroke-width="2.5" stroke-linecap="round"/>
+  ${hand('#f6d0b1', '#b9805e', '#f6f1e6', '#b5ab98')}
+  <path d="M47 104 Q38 48 80 44 Q122 48 113 104 Q106 112 99 104 L99 84 L61 84 L61 104 Q54 112 47 104 Z" fill="${hair}" stroke="${hairLine}" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="80" cy="84" r="29" fill="#f8d6b8" stroke="#b9805e" stroke-width="3"/>
+  <path d="M51 84 Q50 56 80 53 Q108 55 110 78 Q100 64 82 67 Q66 70 58 64 Q56 74 51 84 Z" fill="${hair}" stroke="${hairLine}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M64 87 q6 -6 12 0 M84 87 q6 -6 12 0" fill="none" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M63 79 q6 -3 12 -1 M85 78 q6 -2 12 1" fill="none" stroke="${hairLine}" stroke-width="2" stroke-linecap="round"/>
+  <path d="M79 90 q2 4 -1 6" fill="none" stroke="#c98b6a" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="61" cy="97" r="5" fill="#f4a0a0" opacity="0.6"/>
+  <circle cx="99" cy="97" r="5" fill="#f4a0a0" opacity="0.6"/>
+  <path d="M67 99 Q80 114 93 99 Z" fill="#fff" stroke="#9c3d3d" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M69 101 Q80 104 91 101" fill="none" stroke="#e9b2b2" stroke-width="1.5"/>
 </svg>`;
 }
 
 export function kidPointer() {
+  // Стёпа по фото: светлые кудряшки, большие глаза, улыбка, полосатая футболка.
+  const hair = '#f1d488';
+  const hairLine = '#c9a54e';
+  const curl = (x, y, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${hair}" stroke="${hairLine}" stroke-width="2"/>`;
+  const back = [[55,86],[53,74],[57,62],[65,53],[76,48],[88,48],[99,53],[107,62],[111,74],[109,86]];
+  const front = [[64,66,7],[75,61,7],[87,61,7],[98,66,7]];
   return `
 <svg viewBox="0 0 120 125" width="100%" height="100%" aria-hidden="true">
-  <g transform="translate(4,4) rotate(-45)">
-    <rect x="-6" y="-2" width="12" height="32" rx="6" fill="#ffd9b8" stroke="#c48a62" stroke-width="2.5"/>
-  </g>
-  <ellipse cx="32" cy="32" rx="14" ry="12" transform="rotate(45 32 32)" fill="#ffd9b8" stroke="#c48a62" stroke-width="2.5"/>
-  <path d="M36 48 l12 -12 l10 10 l-12 12 z" fill="#4caf50" stroke="#2e7d32" stroke-width="2.5" stroke-linejoin="round"/>
-  <circle cx="82" cy="84" r="28" fill="#ffe0c4" stroke="#c48a62" stroke-width="3"/>
-  <path d="M54 80 l4 -16 l6 8 l4 -14 l6 10 l6 -12 l5 12 l7 -9 l3 13 l6 -5 l2 13 q-12 -10 -28 -9 q-16 0 -21 9 z" fill="#8a5a2b" stroke="#5c3a19" stroke-width="2.5" stroke-linejoin="round"/>
-  <circle cx="72" cy="88" r="3.5" fill="${OUT}"/>
-  <circle cx="92" cy="88" r="3.5" fill="${OUT}"/>
-  <path d="M72 99 q10 9 20 0" fill="#fff" stroke="${OUT}" stroke-width="2.5" stroke-linecap="round"/>
+  ${hand('#ffdcc0', '#c48a62', '#fff3b8', '#d9b84a')}
+  <path d="M44 52 l8 -8 M48 56 l8 -8" stroke="#e8c84a" stroke-width="3"/>
+  ${back.map(([x, y]) => curl(x, y)).join('')}
+  <circle cx="82" cy="88" r="27" fill="#ffe2c8" stroke="#c48a62" stroke-width="3"/>
+  ${front.map(([x, y, r]) => curl(x, y, r)).join('')}
+  <circle cx="72" cy="88" r="4.5" fill="${OUT}"/><circle cx="73.5" cy="86.5" r="1.6" fill="#fff"/>
+  <circle cx="92" cy="88" r="4.5" fill="${OUT}"/><circle cx="93.5" cy="86.5" r="1.6" fill="#fff"/>
+  <circle cx="64" cy="98" r="4.5" fill="#f4a0a0" opacity="0.6"/>
+  <circle cx="100" cy="98" r="4.5" fill="#f4a0a0" opacity="0.6"/>
+  <path d="M72 100 Q82 112 92 100 Z" fill="#fff" stroke="#9c3d3d" stroke-width="2.5" stroke-linejoin="round"/>
 </svg>`;
 }
 
