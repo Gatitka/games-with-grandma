@@ -7,6 +7,7 @@ import * as maze from './games/maze.js';
 import * as sudoku from './games/sudoku.js';
 import * as patterns from './games/patterns.js';
 import * as oddone from './games/oddone.js';
+import * as mahjong from './games/mahjong.js';
 import { DEFAULT_LETTERS } from './app-constants.js';
 
 const params = new URLSearchParams(location.search);
@@ -14,7 +15,7 @@ const roomId = params.get('room');
 const who = params.get('who') === 'babushka' ? 'babushka' : 'styopa';
 const other = who === 'styopa' ? 'babushka' : 'styopa';
 const NAMES = { styopa: 'Стёпа', babushka: 'Бабушка' };
-const GAMES = { makeword, sea, maze, sudoku, patterns, oddone, ttt };
+const GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, ttt };
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -104,10 +105,6 @@ async function start() {
                 </button>`,
               )
               .join('')}
-            <div class="card card-soon">
-              <span class="card-icon">${ICONS.mahjong}</span>
-              <span class="card-title">Маджонг <small>скоро</small></span>
-            </div>
           </div>
         </div>`;
       el.querySelectorAll('[data-game]').forEach((b) =>
