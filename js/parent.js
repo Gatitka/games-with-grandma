@@ -12,7 +12,15 @@ const newId = () => {
   return Array.from(bytes, (b) => abc[b % abc.length]).join('');
 };
 
-if (!roomId) {
+const SAVED_KEY = 'gwg-room';
+let savedRoom = null;
+try {
+  savedRoom = localStorage.getItem(SAVED_KEY);
+} catch {}
+if (!roomId && savedRoom && /^[A-Za-z0-9_-]{6,64}$/.test(savedRoom)) {
+  // Мама уже создавала комнату в этом браузере: открываем её, а не новую.
+  location.replace(`?room=${savedRoom}`);
+} else if (!roomId) {
   el.innerHTML = `
     <h1>Игры с бабушкой</h1>
     <p>Здесь мама создаёт комнату и выбирает буквы, которые Стёпа сейчас учит.</p>
@@ -26,6 +34,9 @@ if (!roomId) {
 }
 
 async function showRoom(id) {
+  try {
+    localStorage.setItem(SAVED_KEY, id);
+  } catch {}
   const room = await openRoom(id);
   const base = new URL('.', location.href).href;
   const link = (who) => `${base}?room=${id}&who=${who}`;
@@ -41,6 +52,7 @@ async function showRoom(id) {
     }
     <section>
       <h2>Ссылки</h2>
+      <p class="note">Код комнаты: <b>${id.slice(0, 4).toUpperCase()}</b>. Он виден в игре рядом со звёздочками, у Стёпы и у бабушки он должен совпадать.</p>
       <div class="link-row"><b>Стёпе</b><input readonly value="${link('styopa')}"><button class="btn copy">Копировать</button><a class="btn" href="${link('styopa')}" target="_blank">Открыть</a></div>
       <div class="link-row"><b>Бабушке</b><input readonly value="${link('babushka')}"><button class="btn copy">Копировать</button><a class="btn" href="https://wa.me/?text=${waText}" target="_blank">Отправить в WhatsApp</a></div>
     </section>

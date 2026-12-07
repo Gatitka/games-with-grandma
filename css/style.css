@@ -28,6 +28,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .who.online::before { content: '● '; }
 #presence-styopa.online { background: #d7f2dc; color: var(--styopa); }
 #presence-babushka.online { background: #eadcf7; color: var(--babushka); }
+.room-tag {
+  font: 700 13px/1 ui-monospace, monospace; letter-spacing: 1px; color: #b3a28c;
+  border: 1px dashed #d9c7ad; border-radius: 8px; padding: 4px 6px;
+}
 .stars { font-size: 22px; font-weight: 800; min-width: 70px; text-align: right; }
 
 .btn-round {

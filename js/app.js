@@ -32,6 +32,11 @@ if (!roomId || !/^[A-Za-z0-9_-]{6,64}$/.test(roomId)) {
 
 async function start() {
   document.body.classList.add(`me-${who}`);
+  // Короткий код комнаты: у Стёпы и бабушки он должен совпадать.
+  const tag = $('#room-tag');
+  tag.textContent = roomId.slice(0, 4).toUpperCase();
+  tag.title = 'Код комнаты. У Стёпы и бабушки он должен быть одинаковым.';
+  tag.hidden = false;
   $('#screen').innerHTML = '<div class="status-msg">Подключаемся…</div>';
   let room;
   try {
