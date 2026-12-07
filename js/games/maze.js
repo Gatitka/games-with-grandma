@@ -100,8 +100,8 @@ export function render(el, st, ctx) {
           ${Object.entries(SIZES)
             .map(([id, s]) => `<button class="btn size ${id === st.size ? 'active' : ''}" data-size="${id}">${s.name}</button>`)
             .join('')}
-          <button class="btn undo">↩ Шаг назад</button>
-          <button class="btn clear-mine">Стереть мою линию</button>
+          <button class="btn ib undo"><span class="ib-ico">↩️</span><span class="ib-txt">Шаг назад</span></button>
+          <button class="btn ib clear-mine"><span class="ib-ico">🧽</span><span class="ib-txt">Стереть мою линию</span></button>
         </div>
       </div>
       <svg class="maze-svg" viewBox="-2 -2 ${w * cell + 4} ${h * cell + 4}" preserveAspectRatio="xMidYMid meet">

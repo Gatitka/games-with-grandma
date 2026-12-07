@@ -32,6 +32,11 @@ if (!roomId || !/^[A-Za-z0-9_-]{6,64}$/.test(roomId)) {
 
 async function start() {
   document.body.classList.add(`me-${who}`);
+  // Короткий код комнаты: у Стёпы и бабушки он должен совпадать.
+  const tag = $('#room-tag');
+  tag.textContent = roomId.slice(0, 4).toUpperCase();
+  tag.title = 'Код комнаты. У Стёпы и бабушки он должен быть одинаковым.';
+  tag.hidden = false;
   $('#screen').innerHTML = '<div class="status-msg">Подключаемся…</div>';
   let room;
   try {
@@ -149,15 +154,22 @@ async function start() {
   const meEl = $('#pointer-me');
   meEl.innerHTML = `<div class="pointer-art">${who === 'babushka' ? grandmaPointer() : kidPointer()}</div>`;
   meEl.classList.add(`pointer-${who}`);
+  let hideMeTimer = 0;
   const moveMe = (e) => {
-    if (e.pointerType !== 'mouse') return;
     const p = toStage(e);
     meEl.style.left = `${p.x * 100}%`;
     meEl.style.top = `${p.y * 100}%`;
     meEl.classList.add('visible');
-    stage.classList.add('mouse-in');
+    clearTimeout(hideMeTimer);
+    if (e.pointerType === 'mouse') {
+      stage.classList.add('mouse-in');
+    } else {
+      // Пальцем: указка показывается там, куда нажали, и через пару секунд прячется.
+      hideMeTimer = setTimeout(() => meEl.classList.remove('visible'), 2500);
+    }
   };
-  stage.addEventListener('pointerleave', () => {
+  stage.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'mouse') return;
     meEl.classList.remove('visible');
     stage.classList.remove('mouse-in');
   });
@@ -169,6 +181,7 @@ async function start() {
     else setTimeout(sendCursor, wait);
   });
   stage.addEventListener('pointerdown', (e) => {
+    moveMe(e);
     const p = toStage(e);
     pending = { ...p, t: Date.now() };
     sendCursor();
@@ -275,13 +288,13 @@ function showConfetti() {
   for (let i = 0; i < 26; i++) {
     const s = document.createElement('span');
     s.textContent = bits[i % bits.length];
-    s.style.left = `${Math.random() * 100}%`;
-    s.style.animationDelay = `${Math.random() * 0.5}s`;
-    s.style.fontSize = `${3 + Math.random() * 3}cqw`;
+    s.style.left = `${Math.random() * 95 - 5}%`;
+    s.style.animationDelay = `${Math.random() * 1}s`;
+    s.style.fontSize = `${6 + Math.random() * 6}cqw`;
     layer.appendChild(s);
   }
   document.querySelector('#stage').appendChild(layer);
-  setTimeout(() => layer.remove(), 2600);
+  setTimeout(() => layer.remove(), 5600);
 }
 
 let ruVoice = null;
@@ -312,15 +325,28 @@ function setupFullscreen() {
   const can = document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches;
   if (!can) return;
   btn.hidden = false;
-  btn.addEventListener('click', async () => {
+  const enter = async () => {
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else {
-        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-        await screen.orientation?.lock?.('landscape').catch(() => {});
-      }
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation?.lock?.('landscape').catch(() => {});
     } catch (e) {
       console.warn('fullscreen', e);
     }
+  };
+  btn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    else await enter();
   });
+  // Браузер разрешает весь экран только после касания: включаем его при первом касании,
+  // чтобы полоса браузера сверху не съедала место. Если выйти, кнопка ⛶ вернёт обратно.
+  if (!matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) {
+    document.addEventListener(
+      'pointerup',
+      (e) => {
+        if (!document.fullscreenElement && !btn.contains(e.target)) enter();
+      },
+      { once: true },
+    );
+  }
 }

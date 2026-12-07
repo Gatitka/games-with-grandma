@@ -84,8 +84,8 @@ export function render(el, st, ctx) {
       </div>
       <div class="fl-foot ${isKid ? '' : 'grandma-tools'}">
         ${!isKid ? `<span class="hint-text">${st.showRule || st.solved ? `Ответ: ${st.rule}` : 'Ответ видно только вам'}</span>
-          <button class="btn rule" ${st.showRule ? 'disabled' : ''}>Показать ответ мне</button>` : ''}
-        <button class="btn ${st.solved ? 'btn-big' : ''} next">${st.solved ? 'Дальше' : 'Другая задачка'}</button>
+          <button class="btn ib rule" ${st.showRule ? 'disabled' : ''}><span class="ib-ico">👀</span><span class="ib-txt">Показать ответ мне</span></button>` : ''}
+        <button class="btn ${st.solved ? 'btn-big' : 'ib'} next">${st.solved ? 'Дальше' : '<span class="ib-ico">🔄</span><span class="ib-txt">Другая задачка</span>'}</button>
       </div>
     </div>`;
 
