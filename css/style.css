@@ -45,6 +45,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d9c7ad; }
 .btn:disabled { opacity: .45; cursor: default; }
+/* Вспомогательная кнопка: крупный значок, под ним мелкая подпись */
+.btn.ib {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .15em; padding: .35em .7em .45em; line-height: 1.1;
+}
+.ib-ico { font-size: 2em; line-height: 1; }
+.ib-txt { font-size: max(11px, .5em); font-weight: 700; }
 .btn-big { font-size: 22px; padding: 14px 28px; background: #ffd54a; box-shadow: 0 4px 0 #c9a200; }
 
 .stage-wrap {
@@ -84,7 +91,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes ripple { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 
 .confetti { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
-.confetti span { position: absolute; top: -10%; animation: fall 2.2s ease-in forwards; }
+.confetti span { position: absolute; top: -20%; animation: fall 4.4s ease-in forwards; }
 @keyframes fall {
   0% { transform: translateY(0) rotate(0); opacity: 1; }
   100% { transform: translateY(115cqh) rotate(540deg); opacity: .9; }
@@ -291,6 +298,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sd-cell.given { color: #3b2a20; background: #f6efe4; }
 .sd-cell.selected { background: #fff3b0; box-shadow: inset 0 0 0 .4cqw #ffcc00; }
 .sd-cell.bad { color: #e74c3c; background: #ffe3e0; }
+.sd-cell.good { color: #1e9e4a; background: #dcf5e3; }
+.sd-actions { display: flex; gap: .8cqw; }
+.sd-actions .btn { flex: 1; font-size: 2.2cqw; }
 .sd-cell.box-r { margin-right: 3px; }
 .sd-cell.box-b { margin-bottom: 3px; }
 .sd-pad { display: flex; gap: 1cqw; }

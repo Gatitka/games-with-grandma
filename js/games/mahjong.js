@@ -300,11 +300,11 @@ export function render(el, st, ctx) {
   el.innerHTML = `
     <div class="mj">
       <div class="mj-bar">
-        <button class="btn levels">← Уровни</button>
+        <button class="btn ib levels"><span class="ib-ico">⬅️</span><span class="ib-txt">Уровни</span></button>
         <b>${st.level + 1}. ${shape.name}</b>
         <span class="mj-count">Пар: ${live.length / 2}</span>
-        <button class="btn hint-btn">💡 Подсказка</button>
-        <button class="btn shuffle">🔀 Перемешать</button>
+        <button class="btn ib hint-btn"><span class="ib-ico">💡</span><span class="ib-txt">Подсказка</span></button>
+        <button class="btn ib shuffle"><span class="ib-ico">🔀</span><span class="ib-txt">Перемешать</span></button>
       </div>
       ${stuck ? '<div class="mj-stuck">Ходов нет. Нажми «Перемешать»!</div>' : ''}
       <div class="mj-stage"><div class="mj-board" style="width:${shape.cols * tw + maxL * lift + 10}px;height:${shape.rows * th + maxL * lift + 14}px">${tileEls}</div></div>

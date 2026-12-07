@@ -166,9 +166,9 @@ export function render(el, st, ctx) {
   const setupTools =
     st.phase === 'setup' && !st[me]?.ready
       ? `<div class="sea-tools">
-          <button class="btn rotate">${vertical ? '↕ Вертикально' : '↔ Горизонтально'}</button>
-          <button class="btn random">🎲 Расставить сами</button>
-          <button class="btn clear">Убрать все</button>
+          <button class="btn ib rotate">${vertical ? '<span class="ib-ico">↕️</span><span class="ib-txt">Вертикально</span>' : '<span class="ib-ico">↔️</span><span class="ib-txt">Горизонтально</span>'}</button>
+          <button class="btn ib random"><span class="ib-ico">🎲</span><span class="ib-txt">Расставить сами</span></button>
+          <button class="btn ib clear"><span class="ib-ico">🧹</span><span class="ib-txt">Убрать все</span></button>
           <button class="btn btn-big ready" ${nextSize ? 'disabled' : ''}>Готово</button>
         </div>`
       : '';
@@ -188,7 +188,7 @@ export function render(el, st, ctx) {
         </div>
       </div>
       ${setupTools}
-      ${st.phase !== 'setup' ? '<button class="btn again">Новая игра</button>' : ''}
+      ${st.phase !== 'setup' ? '<button class="btn ib again"><span class="ib-ico">🔄</span><span class="ib-txt">Новая игра</span></button>' : ''}
     </div>`;
 
   const saveShips = (ships) => ctx.set(`sea/${me}/ships`, packShips(ships));

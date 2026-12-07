@@ -94,7 +94,7 @@ export function render(el, st, ctx) {
         'sd-cell',
         given[i] ? 'given' : 'free',
         i === selected ? 'selected' : '',
-        st.checked && v && !given[i] && v !== sol[i] ? 'bad' : '',
+        st.checked && v && !given[i] ? (v === sol[i] ? 'good' : 'bad') : '',
         b && c % b === b - 1 && c < n - 1 ? 'box-r' : '',
         b && r % b === b - 1 && r < n - 1 ? 'box-b' : '',
       ].join(' ');
@@ -109,9 +109,12 @@ export function render(el, st, ctx) {
         <div class="sd-sizes">
           <button class="btn size ${n === 4 ? 'active' : ''}" data-n="4">4×4</button>
           <button class="btn size ${n === 5 ? 'active' : ''}" data-n="5">5×5</button>
-          <button class="btn fresh">Новое</button>
+          <button class="btn ib fresh"><span class="ib-ico">🆕</span><span class="ib-txt">Новое</span></button>
         </div>
-        <button class="btn check" ${st.solved ? 'disabled' : ''}>Проверить</button>
+        <div class="sd-actions">
+          <button class="btn ib check" ${st.solved ? 'disabled' : ''}><span class="ib-ico">✅</span><span class="ib-txt">Проверить</span></button>
+          <button class="btn ib wipe" ${st.solved || st.entries === st.puzzle ? 'disabled' : ''}><span class="ib-ico">🧽</span><span class="ib-txt">Стереть всё</span></button>
+        </div>
       </div>
       <div class="sd-main">
         <div class="sd-grid" style="--n:${n}">${cells}</div>
@@ -148,4 +151,9 @@ export function render(el, st, ctx) {
   );
   el.querySelector('.fresh').addEventListener('click', () => ctx.set('sudoku', newPuzzle(n)));
   el.querySelector('.check').addEventListener('click', () => ctx.set('sudoku/checked', true));
+  // Стереть все вписанные цифры, оставив исходные.
+  el.querySelector('.wipe').addEventListener('click', () => {
+    selected = -1;
+    ctx.set('sudoku', { ...st, entries: st.puzzle, checked: false, solved: false });
+  });
 }
