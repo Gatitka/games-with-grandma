@@ -131,6 +131,12 @@ async function start() {
   }
 
   $('#home').addEventListener('click', () => ctx.goMenu());
+  // Повернули телефон или поменяли размер окна: перерисовать, чтобы поле (маджонг) заняло новое место.
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderScreen(state.screen || 'menu'), 250);
+  });
   setupFullscreen();
 
   // Указки: где сейчас мышка или палец каждого.
@@ -323,7 +329,10 @@ export function speak(text) {
 function setupFullscreen() {
   const btn = document.querySelector('#fullscreen');
   const can = document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches;
-  if (!can) return;
+  if (!can) {
+    document.querySelector('#rotate-btn')?.setAttribute('hidden', '');
+    return;
+  }
   btn.hidden = false;
   const enter = async () => {
     try {
@@ -333,6 +342,9 @@ function setupFullscreen() {
       console.warn('fullscreen', e);
     }
   };
+  document.addEventListener('fullscreenchange', () =>
+    document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement));
+  document.querySelector('#rotate-btn')?.addEventListener('click', enter);
   btn.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});

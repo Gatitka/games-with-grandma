@@ -58,8 +58,6 @@ export function needsRestart(st, ctx) {
   return st.key !== wordPool(ctx).key;
 }
 
-let lastSpokenRound = null;
-
 export function render(el, st, ctx) {
   const isKid = ctx.who === 'styopa';
   if (needsRestart(st, ctx) && isKid) {
@@ -70,17 +68,11 @@ export function render(el, st, ctx) {
   const next = st.word[st.placed];
   const { limited } = wordPool(ctx);
 
-  if (isKid && lastSpokenRound !== st.round) {
-    lastSpokenRound = st.round;
-    setTimeout(() => ctx.speakHere(`Сложи слово: ${st.word.toLowerCase()}`), 300);
-  }
-
   el.innerHTML = `
     <div class="mw">
       <div class="mw-top">
         <div class="mw-pic ${st.solved ? 'pop' : ''}">${st.pic}</div>
         <div class="mw-side">
-          <button class="btn-round speak" title="Послушать">🔊</button>
           <div class="mw-hint-word">${st.word}</div>
         </div>
       </div>
@@ -105,20 +97,18 @@ export function render(el, st, ctx) {
         isKid
           ? `<div class="fl-foot">${st.solved ? '<button class="btn btn-big next">Дальше</button>' : ''}</div>`
           : `<div class="fl-foot grandma-tools">
-              <span class="hint-text">Стёпа складывает, бабушка помогает${limited ? ' · знакомых букв пока мало, попадаются слова с новой буквой' : ''}</span>
+              <span class="hint-text">Буквы могут ставить оба: и Стёпа, и бабушка${limited ? ' · знакомых букв пока мало, попадаются слова с новой буквой' : ''}</span>
               <button class="btn ib next"><span class="ib-ico">🔄</span><span class="ib-txt">Другое слово</span></button>
             </div>`
       }
     </div>`;
 
-  el.querySelector('.speak').addEventListener('click', () => ctx.speakHere(st.word.toLowerCase()));
-  el.querySelector('.say')?.addEventListener('click', () => ctx.say(`Сложи слово: ${st.word.toLowerCase()}`, 'styopa'));
   el.querySelector('.hint')?.addEventListener('click', () => ctx.set('makeword/hint', true));
   el.querySelector('.next')?.addEventListener('click', () => ctx.set('makeword', newRound(ctx, st)));
 
   el.querySelectorAll('.mw-tile').forEach((t) =>
     t.addEventListener('click', () => {
-      if (!isKid || st.solved) return;
+      if (st.solved) return;
       const i = Number(t.dataset.i);
       const l = st.tiles[i];
       if (l === next) {
@@ -128,13 +118,9 @@ export function render(el, st, ctx) {
         if (solved) {
           ctx.addStar();
           ctx.celebrate();
-          ctx.speakHere(`Молодец! ${st.word.toLowerCase()}!`);
-        } else {
-          ctx.speakHere(l);
         }
       } else {
         ctx.set('makeword/wrong', i);
-        ctx.speakHere(`Это ${l}. Найди другую букву`);
       }
     }),
   );

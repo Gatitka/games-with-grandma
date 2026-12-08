@@ -21,8 +21,13 @@
       </div>
       <span id="room-tag" class="room-tag" hidden></span>
       <div id="stars" class="stars">⭐ 0</div>
-      <button id="fullscreen" class="btn-round" title="На весь экран" hidden>⛶</button>
+      <button id="fullscreen" class="btn-round" title="На весь экран" hidden><svg class="fs-in" viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg><svg class="fs-out" viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg></button>
     </header>
+    <div id="rotate-hint" class="rotate-hint">
+      <div class="rotate-phone">📱</div>
+      <div>Поверни телефон боком — так всё поле поместится</div>
+      <button id="rotate-btn" class="btn">↻ Повернуть экран</button>
+    </div>
     <main class="stage-wrap">
       <div id="stage">
         <div id="screen"></div>
