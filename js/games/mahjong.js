@@ -206,8 +206,71 @@ function reshuffle(tiles) {
     if (!matchable(x, y) && x.kind !== 'J' && y.kind !== 'J') Object.assign(y, x.kind === 'P' ? { kind: 'L', key: x.key, pic: '', word: '' } : { ...x });
     pairs.push([x, y]);
   }
-  deal(live, pairs);
+  if (!deal(live, pairs)) {
+    // Не разложилось (например, плитки остались стопкой): кладём оставшиеся в один слой.
+    const taken = new Set();
+    const spotKey = (t) => `${t.c},${t.r}`;
+    const rows = Math.max(...tiles.map((t) => t.r)) + 1;
+    const cols = Math.max(...tiles.map((t) => t.c)) + 1;
+    const spare = [];
+    for (let r = 0; r < rows + 4; r++) for (let c = 0; c < cols; c++) spare.push({ c, r });
+    live.forEach((t) => {
+      if (taken.has(spotKey(t))) {
+        const s = spare.find((q) => !taken.has(spotKey(q)) && !live.some((o) => o.c === q.c && o.r === q.r));
+        t.c = s.c;
+        t.r = s.r;
+      }
+      t.l = 0;
+      taken.add(spotKey(t));
+    });
+    deal(live, pairs);
+  }
   return tiles;
+}
+
+// Можно ли доиграть до конца? Перебор с запоминанием тупиков (с ограничением по времени),
+// а если перебор не уложился — несколько случайных попыток.
+// Ребёнок не думает на несколько ходов вперёд, поэтому после каждого хода держим расклад решаемым.
+function canFinish(tiles) {
+  const start = tiles.filter((t) => !t.gone);
+  const dead = new Set();
+  let budget = 4000;
+  const pairsOf = (rest) => {
+    const free = rest.filter((t) => isFree(t, rest));
+    const out = [];
+    for (let a = 0; a < free.length; a++)
+      for (let b = a + 1; b < free.length; b++) if (matchable(free[a], free[b])) out.push([free[a], free[b]]);
+    // Сначала пары без робота и пары повыше: они открывают плитки под собой.
+    const score = ([x, y]) => (x.kind === 'J' || y.kind === 'J' ? 100 : 0) - x.l - y.l;
+    return out.sort((p, q) => score(p) - score(q));
+  };
+  const dfs = (rest) => {
+    if (!rest.length) return true;
+    if (--budget < 0) return null;
+    const key = rest.map((t) => tiles.indexOf(t)).join(',');
+    if (dead.has(key)) return false;
+    let unknown = false;
+    for (const [x, y] of pairsOf(rest)) {
+      const r = dfs(rest.filter((t) => t !== x && t !== y));
+      if (r) return true;
+      if (r === null) unknown = true;
+    }
+    if (!unknown) dead.add(key);
+    return unknown ? null : false;
+  };
+  const exact = dfs(start);
+  if (exact !== null) return exact;
+  for (let run = 0; run < 40; run++) {
+    let rest = start.slice();
+    while (rest.length) {
+      const ps = pairsOf(rest);
+      if (!ps.length) break;
+      const [x, y] = ps[Math.floor(Math.random() * Math.min(ps.length, 3))];
+      rest = rest.filter((t) => t !== x && t !== y);
+    }
+    if (!rest.length) return true;
+  }
+  return false;
 }
 
 function newLevel(i, ctx, done) {
@@ -278,14 +341,38 @@ export function render(el, st, ctx) {
     return null;
   };
   const stuck = live.length > 0 && !findPair();
+  const save = (patch) => ctx.set('mahjong', { ...st, ...patch });
+  const mix = () => ({ tiles: reshuffle(toArr(st.tiles).map((t) => ({ ...t }))), sel: { styopa: -1, babushka: -1 }, hint: '' });
+  // Если ходов не осталось (старый расклад), перемешиваем сами, не дожидаясь кнопки.
+  if (stuck) {
+    save({ ...mix(), mixed: 1 });
+    return;
+  }
+  const justMixed = !!st.mixed;
 
-  // Размер плиток под экран.
+  el.innerHTML = `
+    <div class="mj">
+      <div class="mj-bar">
+        <button class="btn ib levels"><span class="ib-ico">⬅️</span><span class="ib-txt">Уровни</span></button>
+        <b>${st.level + 1}. ${shape.name}</b>
+        <span class="mj-count">Пар: ${live.length / 2}</span>
+        <button class="btn ib hint-btn"><span class="ib-ico">💡</span><span class="ib-txt">Подсказка</span></button>
+        <button class="btn ib shuffle"><span class="ib-ico">🔀</span><span class="ib-txt">Перемешать</span></button>
+      </div>
+      ${justMixed ? '<div class="mj-mixed">🔀 Плитки перемешались, чтобы ходы были!</div>' : ''}
+      <div class="mj-stage"><div class="mj-board"></div></div>
+    </div>`;
+
+  // Размер плиток под место, которое реально осталось под поле (с запасом под тень).
+  const stageEl = el.querySelector('.mj-stage');
   const maxL = Math.max(...shape.pos.map((p) => p.l));
-  const W = el.clientWidth * 0.94;
-  const H = el.clientHeight * 0.88 - 16;
-  const tw = Math.max(24, Math.floor(Math.min(W / (shape.cols + maxL * 0.1), H / (shape.rows * 1.25 + maxL * 0.1))));
+  const cols = Math.max(shape.cols, ...live.map((t) => t.c + 1));
+  const rows = Math.max(shape.rows, ...live.map((t) => t.r + 1));
+  const W = stageEl.clientWidth - 16;
+  const H = stageEl.clientHeight - 20;
+  const tw = Math.max(12, Math.floor(Math.min(W / (cols + maxL * 0.09), H / (rows * 1.25 + maxL * 0.09))));
   const th = Math.round(tw * 1.25);
-  const lift = Math.max(3, Math.round(tw * 0.09));
+  const lift = Math.max(2, Math.round(tw * 0.09));
 
   const tileEls = live
     .slice()
@@ -297,24 +384,21 @@ export function render(el, st, ctx) {
     })
     .join('');
 
-  el.innerHTML = `
-    <div class="mj">
-      <div class="mj-bar">
-        <button class="btn ib levels"><span class="ib-ico">⬅️</span><span class="ib-txt">Уровни</span></button>
-        <b>${st.level + 1}. ${shape.name}</b>
-        <span class="mj-count">Пар: ${live.length / 2}</span>
-        <button class="btn ib hint-btn"><span class="ib-ico">💡</span><span class="ib-txt">Подсказка</span></button>
-        <button class="btn ib shuffle"><span class="ib-ico">🔀</span><span class="ib-txt">Перемешать</span></button>
-      </div>
-      ${stuck ? '<div class="mj-stuck">Ходов нет. Нажми «Перемешать»!</div>' : ''}
-      <div class="mj-stage"><div class="mj-board" style="width:${shape.cols * tw + maxL * lift + 10}px;height:${shape.rows * th + maxL * lift + 14}px">${tileEls}</div></div>
-    </div>`;
+  const board = el.querySelector('.mj-board');
+  board.style.width = `${cols * tw + maxL * lift + 10}px`;
+  board.style.height = `${rows * th + maxL * lift + 14}px`;
+  board.innerHTML = tileEls;
 
-  const save = (patch) => ctx.set('mahjong', { ...st, ...patch });
   el.querySelector('.levels').addEventListener('click', () => save({ view: 'levels' }));
-  el.querySelector('.shuffle').addEventListener('click', () => save({ tiles: reshuffle(toArr(st.tiles).map((t) => ({ ...t }))), sel: { styopa: -1, babushka: -1 }, hint: '' }));
+  el.querySelector('.shuffle').addEventListener('click', () => save({ ...mix(), mixed: 0 }));
   el.querySelector('.hint-btn').addEventListener('click', () => {
-    const p = findPair();
+    // Подсказываем пару, после которой игру точно можно закончить.
+    let p = null;
+    for (const a of freeTiles)
+      for (const b of freeTiles)
+        if (!p && a.i < b.i && matchable(a, b) && canFinish(toArr(st.tiles).map((x, i) => (i === a.i || i === b.i ? { ...x, gone: true } : x))))
+          p = [a, b];
+    p = p || findPair();
     if (p) save({ hint: p.map((t) => t.i).join(',') });
   });
 
@@ -332,12 +416,17 @@ export function render(el, st, ctx) {
       if (mySel === t.i) return ctx.set(`mahjong/sel/${ctx.who}`, -1);
       const a = tiles[mySel];
       if (matchable(a, t)) {
-        const nextTiles = toArr(st.tiles).map((x, i) => (i === a.i || i === t.i ? { ...x, gone: true } : x));
+        const nextTiles = toArr(st.tiles).map((x, i) => (i === a.i || i === t.i ? { ...x, gone: true } : { ...x }));
         const nextSel = { styopa: -1, babushka: -1 };
         if (otherSel !== a.i && otherSel !== t.i) nextSel[ctx.other] = otherSel;
         const left = nextTiles.filter((x) => !x.gone).length;
         const done = left === 0 ? [...doneSet, st.level].join(',') : st.done;
-        ctx.set('mahjong', { ...st, tiles: nextTiles, sel: nextSel, hint: '', done });
+        // Если после этого хода расклад уже не решить до конца, тихо перекладываем оставшиеся плитки.
+        if (left > 0 && !canFinish(nextTiles)) {
+          ctx.set('mahjong', { ...st, tiles: reshuffle(nextTiles), sel: { styopa: -1, babushka: -1 }, hint: '', done, mixed: 1 });
+        } else {
+          ctx.set('mahjong', { ...st, tiles: nextTiles, sel: nextSel, hint: '', done, mixed: 0 });
+        }
         ctx.say(sayPair(a, t), 'styopa');
         if (left === 0) {
           ctx.celebrate();
@@ -350,3 +439,6 @@ export function render(el, st, ctx) {
     }),
   );
 }
+
+// Для проверки логики из тестов.
+export const _test = { newLevel, canFinish, reshuffle, isFree, matchable, SHAPES };
