@@ -8,6 +8,13 @@ import * as sudoku from './games/sudoku.js';
 import * as patterns from './games/patterns.js';
 import * as oddone from './games/oddone.js';
 import * as mahjong from './games/mahjong.js';
+import * as ball from './games/ball.js';
+import * as pipes from './games/pipes.js';
+import * as gears from './games/gears.js';
+import * as robot from './games/robot.js';
+import * as circuit from './games/circuit.js';
+import * as egg from './games/egg.js';
+import { MECH_ICONS } from './mech-icons.js';
 import { DEFAULT_LETTERS } from './app-constants.js';
 
 const params = new URLSearchParams(location.search);
@@ -17,7 +24,15 @@ const other = who === 'styopa' ? 'babushka' : 'styopa';
 // Имена в игре. В комнатах для друзей их задают на странице родителя (settings/names).
 const NAMES = { styopa: 'Стёпа', babushka: 'Бабушка' };
 const DEFAULT_NAMES = { ...NAMES };
-const GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, ttt };
+const OLD_GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, ttt };
+const MECH_GAMES = { ball, pipes, gears, robot, circuit, egg };
+const GAMES = { ...MECH_GAMES, ...OLD_GAMES };
+const ALL_ICONS = { ...ICONS, ...MECH_ICONS };
+// Меню: две полки — механизмы и игры с буквами и логикой.
+const MENU = [
+  ['Механизмы', MECH_GAMES],
+  ['Буквы и логика', OLD_GAMES],
+];
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -101,18 +116,22 @@ async function start() {
     $('#home').hidden = !game;
     if (!game) {
       el.innerHTML = `
-        <div class="menu">
+        <div class="menu menu-2">
           <h1 class="menu-title">Во что играем?</h1>
-          <div class="menu-cards">
-            ${Object.values(GAMES)
+          ${MENU.map(
+            ([name, games]) => `<div class="menu-sec">
+            <div class="menu-sub">${name}</div>
+            <div class="menu-cards">
+            ${Object.values(games)
               .map(
                 (g) => `<button class="card" data-game="${g.meta.id}">
-                  <span class="card-icon">${ICONS[g.meta.icon]}</span>
+                  <span class="card-icon">${ALL_ICONS[g.meta.icon]}</span>
                   <span class="card-title">${g.meta.title}</span>
                 </button>`,
               )
               .join('')}
-          </div>
+            </div></div>`,
+          ).join('')}
         </div>`;
       el.querySelectorAll('[data-game]').forEach((b) =>
         b.addEventListener('click', () => {
