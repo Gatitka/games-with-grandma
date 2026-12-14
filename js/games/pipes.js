@@ -5,14 +5,17 @@ import { INK, AREA, svgWrap, card, area, task, bigButton, onClick, banner } from
 
 export const meta = { id: 'pipes', title: 'Трубы', icon: 'pipes' };
 
+// two — два цветка и тройники: вода должна дойти до обоих, и нигде не должно капать.
 const SIZES = [
   { w: 4, h: 3 },
   { w: 5, h: 4 },
   { w: 6, h: 4 },
   { w: 7, h: 5 },
+  { w: 6, h: 5, two: true },
+  { w: 7, h: 6, two: true },
 ];
-// Отверстия: 0 — вверх, 1 — вправо, 2 — вниз, 3 — влево.
-const BASE = { I: [1, 3], L: [0, 1] };
+// Отверстия: 0 — вверх, 1 — вправо, 2 — вниз, 3 — влево. Тройник без верхнего отверстия.
+const BASE = { I: [1, 3], L: [0, 1], T: [1, 2, 3] };
 const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
 const opens = (t, r) => BASE[t].map((d) => (d + r) % 4);
@@ -54,27 +57,100 @@ function findPath(w, h, rin) {
   return null;
 }
 
+// Вторая дорожка: от клетки первой дорожки к правому краю, не задевая первую.
+function findBranch(w, h, A) {
+  const onA = new Set(A.map(([x, y]) => `${x},${y}`));
+  const outA = A[A.length - 1][1];
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const bi = 1 + Math.floor(Math.random() * (A.length - 2));
+    const [bx, by] = A[bi];
+    const d0 = shuffle([0, 1, 2]).find((d) => {
+      const nx = bx + DX[d];
+      const ny = by + DY[d];
+      return nx >= 0 && ny >= 0 && nx < w && ny < h && !onA.has(`${nx},${ny}`);
+    });
+    if (d0 === undefined) continue;
+    const B = [[bx + DX[d0], by + DY[d0]]];
+    const seen = new Set([`${B[0][0]},${B[0][1]}`]);
+    for (let steps = 0; steps < w * h; steps++) {
+      const [x, y] = B[B.length - 1];
+      if (x === w - 1 && Math.abs(y - outA) >= 2 && B.length >= 3) return { bi, B };
+      const opts = shuffle([0, 1, 2]).filter((d) => {
+        const nx = x + DX[d];
+        const ny = y + DY[d];
+        return nx >= 0 && ny >= 0 && nx < w && ny < h && !seen.has(`${nx},${ny}`) && !onA.has(`${nx},${ny}`);
+      });
+      if (!opts.length) break;
+      const d = opts.find((q) => q !== 1 && Math.random() < 0.5) ?? opts[0];
+      B.push([x + DX[d], y + DY[d]]);
+      seen.add(`${x + DX[d]},${y + DY[d]}`);
+    }
+  }
+  return null;
+}
+
+const dirTo = (x, y, p) => [0, 1, 2, 3].find((d) => x + DX[d] === p[0] && y + DY[d] === p[1]);
+
+const fit = (t, want) => [0, 1, 2, 3].find((r) => {
+  const o = opens(t, r);
+  return o.length === want.length && want.every((d) => o.includes(d));
+});
+
 export function newPuzzle(lv) {
-  const { w, h } = SIZES[lv] || SIZES[0];
-  const rin = Math.floor(Math.random() * h);
-  const path = findPath(w, h, rin);
+  // Проверяем, что правильно повёрнутые трубы действительно поливают цветки (и не капают).
+  for (let i = 0; i < 30; i++) {
+    const p = makePuzzle(lv);
+    if (p) return p;
+  }
+  return makePuzzle(0) || makePuzzle(0);
+}
+
+function makePuzzle(lv) {
+  const { w, h, two } = SIZES[lv] || SIZES[0];
+  let rin;
+  let path;
+  let branch = null;
+  for (let tries = 0; tries < 50; tries++) {
+    rin = Math.floor(Math.random() * h);
+    path = findPath(w, h, rin);
+    if (!two) break;
+    branch = findBranch(w, h, path);
+    if (branch) break;
+  }
   const types = new Array(w * h);
   const rots = new Array(w * h);
   for (let i = 0; i < w * h; i++) {
-    types[i] = Math.random() < 0.5 ? 'I' : 'L';
+    const r = Math.random();
+    types[i] = two && r < 0.22 ? 'T' : r < 0.6 ? 'I' : 'L';
     rots[i] = Math.floor(Math.random() * 4);
   }
   // Детали дорожки: тип по входу и выходу.
-  path.forEach(([x, y], i) => {
-    const prev = i === 0 ? [x - 1, y] : path[i - 1];
-    const next = i === path.length - 1 ? [x + 1, y] : path[i + 1];
-    const din = [0, 1, 2, 3].find((d) => x + DX[d] === prev[0] && y + DY[d] === prev[1]);
-    const dout = [0, 1, 2, 3].find((d) => x + DX[d] === next[0] && y + DY[d] === next[1]);
-    types[y * w + x] = (din + 2) % 4 === dout ? 'I' : 'L';
-    rots[y * w + x] = Math.floor(Math.random() * 4);
-  });
-  const rout = path[path.length - 1][1];
-  const st = { lv, w, h, rin, rout, types: types.join(''), rots: rots.join(''), solved: false };
+  const good = rots.slice();
+  const lay = (cells, first) =>
+    cells.forEach(([x, y], i) => {
+      const prev = i === 0 ? first : cells[i - 1];
+      const next = i === cells.length - 1 ? [x + 1, y] : cells[i + 1];
+      const din = dirTo(x, y, prev);
+      const dout = dirTo(x, y, next);
+      types[y * w + x] = (din + 2) % 4 === dout ? 'I' : 'L';
+      good[y * w + x] = fit(types[y * w + x], [din, dout]);
+      rots[y * w + x] = Math.floor(Math.random() * 4);
+    });
+  lay(path, [path[0][0] - 1, path[0][1]]);
+  const outs = [path[path.length - 1][1]];
+  if (branch) {
+    const [bx, by] = path[branch.bi];
+    lay(branch.B, [bx, by]);
+    // Развилка — тройник: три отверстия, нет того, что смотрит в сторону.
+    const used = [dirTo(bx, by, path[branch.bi - 1]), dirTo(bx, by, path[branch.bi + 1]), dirTo(bx, by, branch.B[0])];
+    types[by * w + bx] = 'T';
+    good[by * w + bx] = fit('T', used);
+    rots[by * w + bx] = Math.floor(Math.random() * 4);
+    outs.push(branch.B[branch.B.length - 1][1]);
+  }
+  if (two && !branch) return null;
+  const st = { lv, w, h, rin, rout: outs[0], outs, types: types.join(''), rots: rots.join(''), solved: false };
+  if (!flow({ ...st, rots: good.join('') }).done) return null;
   // Если случайно уже собрано — крутим первую трубу.
   if (flow(st).done) {
     const r = st.rots.split('');
@@ -84,26 +160,48 @@ export function newPuzzle(lv) {
   return st;
 }
 
-// Куда дошла вода: набор клеток и дошла ли до цветка.
+const outsOf = (st) => (st.outs && st.outs.length ? st.outs : [st.rout]);
+
+// Куда дошла вода: мокрые трубы, политые цветки и где капает (открытый конец трубы).
 export function flow(st) {
   const { w, h } = st;
+  const outs = outsOf(st);
   const wet = new Set();
-  let x = 0;
-  let y = st.rin;
-  let from = 3; // вода входит слева
-  for (let guard = 0; guard < w * h + 2; guard++) {
-    if (x < 0 || y < 0 || x >= w || y >= h) return { wet, done: false };
-    const i = y * w + x;
-    const o = opens(st.types[i], Number(st.rots[i]));
-    if (!o.includes(from) || wet.has(i)) return { wet, done: false };
-    wet.add(i);
-    const out = o.find((d) => d !== from);
-    if (x === w - 1 && y === st.rout && out === 1) return { wet, done: true };
-    x += DX[out];
-    y += DY[out];
-    from = (out + 2) % 4;
+  const watered = new Set();
+  const leaks = [];
+  const first = st.rin * w;
+  if (!opens(st.types[first], Number(st.rots[first])).includes(3)) return { wet, watered, leaks, done: false };
+  const q = [first];
+  wet.add(first);
+  while (q.length) {
+    const i = q.shift();
+    const x = i % w;
+    const y = Math.floor(i / w);
+    for (const d of opens(st.types[i], Number(st.rots[i]))) {
+      const nx = x + DX[d];
+      const ny = y + DY[d];
+      if (nx < 0 && ny === st.rin) continue; // кран
+      if (nx >= w && outs.includes(ny)) {
+        watered.add(ny);
+        continue;
+      }
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) {
+        leaks.push([x, y, d]);
+        continue;
+      }
+      const n = ny * w + nx;
+      if (!opens(st.types[n], Number(st.rots[n])).includes((d + 2) % 4)) {
+        leaks.push([x, y, d]);
+        continue;
+      }
+      if (!wet.has(n)) {
+        wet.add(n);
+        q.push(n);
+      }
+    }
   }
-  return { wet, done: false };
+  const done = outs.every((r) => watered.has(r)) && (outs.length < 2 || !leaks.length);
+  return { wet, watered, leaks, done };
 }
 
 function tileSvg(cx, cy, s, t, r, wet, i) {
@@ -138,19 +236,25 @@ export function render(el, st, ctx) {
   const s = Math.floor(Math.min(190, (AREA.w - 300) / w, (AREA.h - 80) / h));
   const gx = AREA.x + 150 + (AREA.w - 300 - s * w) / 2;
   const gy = AREA.y + (AREA.h - s * h) / 2;
-  const { wet, done } = flow(st);
+  const { wet, watered, leaks } = flow(st);
+  const outs = outsOf(st);
+  const two = outs.length > 1;
 
-  let b = area('#eaf7ee') + task('Поверни трубы,', 'полей цветочек', '🌷');
+  let b = area('#eaf7ee') + (two ? task('Полей оба цветка,', 'чтобы не капало', '🌷') : task('Поверни трубы,', 'полей цветочек', '🌷'));
   b += card(40, 225, 380, 250);
   b += `<text x="230" y="275" font-size="26" text-anchor="middle" class="t">Нажми на трубу —</text>
     <text x="230" y="312" font-size="26" text-anchor="middle" class="t">она повернётся</text>
-    <text x="230" y="350" font-size="22" text-anchor="middle" fill="#9a8a78" class="t" style="fill:#9a8a78">Вода бежит сама</text>`;
+    <text x="230" y="350" font-size="22" text-anchor="middle" class="t" style="fill:${two && leaks.length ? '#e8743b' : '#9a8a78'}">${two ? (leaks.length ? 'Капает! Где-то дырка' : 'Тройник делит воду на два') : 'Вода бежит сама'}</text>`;
   b += `<g transform="translate(230,410)"><path d="M-80 0 H80" stroke="#56606b" stroke-width="30"/><path d="M-80 0 H80" stroke="#3fa9f5" stroke-width="18"/></g>`;
-  // Размер поля
+  // Размер поля: сверху обычные, снизу — с двумя цветками
   SIZES.forEach((z, i) => {
-    const x = 40 + i * 98;
-    b += `<g class="mbtn size size-${i}" role="button"><rect x="${x}" y="510" width="86" height="80" rx="18" fill="${i === st.lv ? '#f3eafc' : '#fff'}" stroke="${i === st.lv ? '#6b4b8a' : '#ecd9bb'}" stroke-width="${i === st.lv ? 5 : 3}" style="filter:drop-shadow(0 4px 0 #ecd9bb)"/>
-      <text x="${x + 43}" y="560" font-size="24" text-anchor="middle" class="t">${z.w}×${z.h}</text></g>`;
+    const two2 = !!z.two;
+    const k = two2 ? i - 4 : i;
+    const bw = two2 ? 185 : 86;
+    const x = 40 + k * (bw + (two2 ? 10 : 12));
+    const y = two2 ? 610 : 505;
+    b += `<g class="mbtn size size-${i}" role="button"><rect x="${x}" y="${y}" width="${bw}" height="80" rx="18" fill="${i === st.lv ? '#f3eafc' : '#fff'}" stroke="${i === st.lv ? '#6b4b8a' : '#ecd9bb'}" stroke-width="${i === st.lv ? 5 : 3}" style="filter:drop-shadow(0 4px 0 #ecd9bb)"/>
+      <text x="${x + bw / 2}" y="${y + 50}" font-size="24" text-anchor="middle" class="t">${two2 ? '🌷🌷 ' : ''}${z.w}×${z.h}</text></g>`;
   });
   b += bigButton('🔄  Новые трубы', 'fresh');
 
@@ -159,17 +263,28 @@ export function render(el, st, ctx) {
   b += `<g transform="translate(${gx - 40},${ty})"><path d="M-20 0 H40" stroke="#56606b" stroke-width="${s * 0.32}"/><path d="M-20 0 H40" stroke="#3fa9f5" stroke-width="${s * 0.2}"/>
     <rect x="-70" y="-30" width="60" height="60" rx="8" fill="#8e9aa6" stroke="#56606b" stroke-width="5"/>
     <rect x="-50" y="-70" width="20" height="40" fill="#8e9aa6" stroke="#56606b" stroke-width="5"/><rect x="-80" y="-84" width="80" height="18" rx="9" fill="#e74c3c" stroke="#8e2a20" stroke-width="4"/></g>`;
-  // Цветок справа
-  const fy = gy + st.rout * s + s / 2;
-  b += `<path d="M${gx + w * s - 2} ${fy} H${gx + w * s + 40}" stroke="#56606b" stroke-width="${s * 0.32}"/><path d="M${gx + w * s - 2} ${fy} H${gx + w * s + 40}" stroke="${done ? '#3fa9f5' : '#c5ccd3'}" stroke-width="${s * 0.2}"/>`;
-  b += flower(gx + w * s + 90, fy - 50, Math.max(s, 120), done);
+  // Цветки справа (распускаются, когда задача решена целиком)
+  outs.forEach((row) => {
+    const fy = gy + row * s + s / 2;
+    const got = watered.has(row);
+    b += `<path d="M${gx + w * s - 2} ${fy} H${gx + w * s + 40}" stroke="#56606b" stroke-width="${s * 0.32}"/><path d="M${gx + w * s - 2} ${fy} H${gx + w * s + 40}" stroke="${got ? '#3fa9f5' : '#c5ccd3'}" stroke-width="${s * 0.2}"/>`;
+    b += flower(gx + w * s + 90, fy - (two ? 30 : 50), two ? Math.max(s * 0.8, 100) : Math.max(s, 120), two ? st.solved : got);
+  });
 
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       b += tileSvg(gx + x * s + s / 2, gy + y * s + s / 2, s, st.types[i], Number(st.rots[i]), wet.has(i), i);
     }
-  if (st.solved) b += banner('Ура! Цветочек полит!');
+  // Капли там, где вода вытекает
+  if (two)
+    leaks.forEach(([x, y, d]) => {
+      const cx = gx + x * s + s / 2 + DX[d] * s * 0.5;
+      const cy = gy + y * s + s / 2 + DY[d] * s * 0.5;
+      b += `<g class="leak" transform="translate(${cx},${cy})"><path d="M0 -16 q-14 22 0 30 q14 -8 0 -30" fill="#3fa9f5" stroke="#1f6fb2" stroke-width="3"/>
+        <path d="M${16 + DX[d] * 6} ${4 + DY[d] * 6} q-8 12 0 17 q8 -5 0 -17" fill="#3fa9f5" opacity=".8"/></g>`;
+    });
+  if (st.solved) b += banner(two ? 'Ура! Оба цветка политы!' : 'Ура! Цветочек полит!');
 
   el.innerHTML = svgWrap(b);
   onClick(el, '.size', (g) => ctx.set('pipes', newPuzzle(Number(g.getAttribute('class').match(/size-(\d)/)[1]))));
@@ -186,7 +301,7 @@ export function render(el, st, ctx) {
       next.solved = true;
       ctx.celebrate();
       ctx.addStar();
-      ctx.say('Ура! Цветочек полит!', 'all');
+      ctx.say(outsOf(cur).length > 1 ? 'Ура! Оба цветка политы!' : 'Ура! Цветочек полит!', 'all');
     }
     ctx.set('pipes', next);
   });
