@@ -19,7 +19,7 @@ const GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, ttt };
 
 const $ = (sel) => document.querySelector(sel);
 
-if (!roomId || !/^[A-Za-z0-9_-]{6,64}$/.test(roomId)) {
+if (!roomId || !/^[A-Za-z0-9_-]{12,64}$/.test(roomId)) {
   $('#app').innerHTML = `
     <div class="nolink">
       <h1>Игры с бабушкой</h1>

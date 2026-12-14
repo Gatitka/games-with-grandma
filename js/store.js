@@ -39,9 +39,18 @@ async function openFirebaseRoom(roomId) {
   const roomPath = `rooms/${roomId}`;
   const listeners = new Set();
   let state = {};
-  db.onValue(db.ref(database, roomPath), (snap) => {
-    state = snap.val() || {};
-    listeners.forEach((cb) => cb(state));
+  // Ждём первый ответ базы: если правила не пускают в комнату (Permission denied),
+  // лучше честно показать ошибку, чем молча играть в одиночку.
+  await new Promise((resolve, reject) => {
+    db.onValue(
+      db.ref(database, roomPath),
+      (snap) => {
+        state = snap.val() || {};
+        listeners.forEach((cb) => cb(state));
+        resolve();
+      },
+      (err) => reject(new Error(`нет доступа к комнате (${err?.message || err})`)),
+    );
   });
   return {
     mode: 'firebase',

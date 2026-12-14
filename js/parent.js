@@ -17,7 +17,7 @@ let savedRoom = null;
 try {
   savedRoom = localStorage.getItem(SAVED_KEY);
 } catch {}
-if (!roomId && savedRoom && /^[A-Za-z0-9_-]{6,64}$/.test(savedRoom)) {
+if (!roomId && savedRoom && /^[A-Za-z0-9_-]{12,64}$/.test(savedRoom)) {
   // Мама уже создавала комнату в этом браузере: открываем её, а не новую.
   location.replace(`?room=${savedRoom}`);
 } else if (!roomId) {
