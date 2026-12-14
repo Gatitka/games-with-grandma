@@ -82,7 +82,7 @@ async function showRoom(id) {
     <section>
       <h2>Ссылки</h2>
       <p class="note">Код комнаты: <b>${id.slice(0, 4).toUpperCase()}</b>. Он виден в игре рядом со звёздочками, у обоих игроков он должен совпадать.</p>
-      <div class="link-row"><b>${esc(names.styopa)}</b><input readonly value="${link('styopa')}"><button class="btn copy">Копировать</button><a class="btn" href="${link('styopa')}" target="_blank">Открыть</a></div>
+      <div class="link-row"><b>${esc(names.styopa)}</b><input readonly value="${link('kinder')}"><button class="btn copy">Копировать</button><a class="btn" href="${link('kinder')}" target="_blank">Открыть</a></div>
       <div class="link-row"><b>${esc(names.babushka)}</b><input readonly value="${link('babushka')}"><button class="btn copy">Копировать</button><a class="btn" href="https://wa.me/?text=${waText}" target="_blank">Отправить в WhatsApp</a></div>
     </section>
     <section>
@@ -163,12 +163,12 @@ async function showRoom(id) {
     }
     const flink = (who) => `${base}?room=${fid}&who=${who}`;
     const parentLink = `${base}parent.html?room=${fid}`;
-    const msg = `Игры для двоих по видеосвязи.\n${friendNames.styopa}: ${flink('styopa')}\n${friendNames.babushka}: ${flink('babushka')}\nНастройки (буквы, свои слова): ${parentLink}`;
+    const msg = `Игры для двоих по видеосвязи.\n${friendNames.styopa}: ${flink('kinder')}\n${friendNames.babushka}: ${flink('babushka')}\nНастройки (буквы, свои слова): ${parentLink}`;
     const row = (label, url) =>
       `<div class="link-row"><b>${esc(label)}</b><input readonly value="${url}"><button class="btn copy">Копировать</button></div>`;
     out.innerHTML = `
       <p class="note">Готово! Код новой комнаты: <b>${fid.slice(0, 4).toUpperCase()}</b>. Отправьте друзьям все три ссылки сразу:</p>
-      ${row(friendNames.styopa, flink('styopa'))}
+      ${row(friendNames.styopa, flink('kinder'))}
       ${row(friendNames.babushka, flink('babushka'))}
       ${row('Родителю', parentLink)}
       <div class="letters-actions">

@@ -19,6 +19,7 @@ import { DEFAULT_LETTERS } from './app-constants.js';
 
 const params = new URLSearchParams(location.search);
 const roomId = params.get('room');
+// В ссылке ребёнок — who=kinder (старое who=styopa тоже работает); внутри роль по-прежнему styopa.
 const who = params.get('who') === 'babushka' ? 'babushka' : 'styopa';
 const other = who === 'styopa' ? 'babushka' : 'styopa';
 // Имена в игре. В комнатах для друзей их задают на странице родителя (settings/names).
