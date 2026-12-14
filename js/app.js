@@ -14,7 +14,9 @@ const params = new URLSearchParams(location.search);
 const roomId = params.get('room');
 const who = params.get('who') === 'babushka' ? 'babushka' : 'styopa';
 const other = who === 'styopa' ? 'babushka' : 'styopa';
+// Имена в игре. В комнатах для друзей их задают на странице родителя (settings/names).
 const NAMES = { styopa: 'Стёпа', babushka: 'Бабушка' };
+const DEFAULT_NAMES = { ...NAMES };
 const GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, ttt };
 
 const $ = (sel) => document.querySelector(sel);
@@ -252,6 +254,11 @@ async function start() {
   // Подписываемся в самом конце, когда всё выше уже объявлено.
   room.subscribe((s) => {
     state = s || {};
+    for (const p of ['styopa', 'babushka']) {
+      const n = state.settings?.names?.[p];
+      NAMES[p] = typeof n === 'string' && n.trim() ? n.trim().slice(0, 20) : DEFAULT_NAMES[p];
+    }
+    pointerEl.querySelector('.pointer-name').textContent = NAMES[other];
     renderHeader(state);
     renderPresence(state);
     renderPings(state, firstState);
