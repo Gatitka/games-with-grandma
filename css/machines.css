@@ -1,0 +1,20 @@
+/* Игры-механизмы: всё поле — один SVG на весь экран игры */
+svg.mech { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+svg.mech text { font-family: 'Trebuchet MS', 'Arial Rounded MT Bold', 'Segoe UI', system-ui, sans-serif; }
+svg.mech .t { font-weight: 800; fill: #3b2a20; }
+svg.mech .mbtn, svg.mech .tray-item.can, svg.mech .placed, svg.mech .tap { cursor: pointer; }
+svg.mech .mbtn.off { pointer-events: none; }
+svg.mech .mbtn:active { transform: translateY(3px); }
+svg.mech .tray-item.empty { pointer-events: none; }
+svg.mech .drag-ghost { pointer-events: none; filter: drop-shadow(0 8px 6px rgba(0,0,0,.25)); }
+svg.mech .banner { pointer-events: none; animation: pop .35s; }
+
+/* Меню с двумя полками */
+.menu.menu-2 { gap: 2cqh; justify-content: center; }
+.menu-2 .menu-title { font-size: 3.2cqw; }
+.menu-sec { display: flex; flex-direction: column; align-items: center; gap: .8cqh; }
+.menu-sub { font-weight: 800; font-size: 1.9cqw; color: #a08f7c; }
+.menu-2 .menu-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: .8cqw; }
+.menu-2 .card { width: 11.6cqw; padding: .9cqw .6cqw; gap: .4cqw; border-radius: 2cqw; }
+.menu-2 .card-icon { width: 8.8cqw; height: 8.8cqw; }
+.menu-2 .card-title { font-size: 1.55cqw; line-height: 1.1; }
