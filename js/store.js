@@ -32,16 +32,26 @@ function setIn(obj, path, value) {
 
 async function openFirebaseRoom(roomId) {
   // Firebase SDK лежит в репозитории (js/vendor), а не на CDN: некоторые телефоны и сети блокируют gstatic.com.
-  const { initializeApp } = await import('./vendor/firebase-app.js');
+  const { initializeApp, getApps } = await import('./vendor/firebase-app.js');
   const db = await import('./vendor/firebase-database.js');
-  const app = initializeApp(FIREBASE_CONFIG);
+  // На странице родителя открываются две комнаты (своя и новая для друзей): приложение Firebase одно.
+  const app = getApps()[0] || initializeApp(FIREBASE_CONFIG);
   const database = db.getDatabase(app);
   const roomPath = `rooms/${roomId}`;
   const listeners = new Set();
   let state = {};
-  db.onValue(db.ref(database, roomPath), (snap) => {
-    state = snap.val() || {};
-    listeners.forEach((cb) => cb(state));
+  // Ждём первый ответ базы: если правила не пускают в комнату (Permission denied),
+  // лучше честно показать ошибку, чем молча играть в одиночку.
+  await new Promise((resolve, reject) => {
+    db.onValue(
+      db.ref(database, roomPath),
+      (snap) => {
+        state = snap.val() || {};
+        listeners.forEach((cb) => cb(state));
+        resolve();
+      },
+      (err) => reject(new Error(`нет доступа к комнате (${err?.message || err})`)),
+    );
   });
   return {
     mode: 'firebase',

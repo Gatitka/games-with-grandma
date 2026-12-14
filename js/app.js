@@ -21,7 +21,9 @@ const params = new URLSearchParams(location.search);
 const roomId = params.get('room');
 const who = params.get('who') === 'babushka' ? 'babushka' : 'styopa';
 const other = who === 'styopa' ? 'babushka' : 'styopa';
+// Имена в игре. В комнатах для друзей их задают на странице родителя (settings/names).
 const NAMES = { styopa: 'Стёпа', babushka: 'Бабушка' };
+const DEFAULT_NAMES = { ...NAMES };
 const OLD_GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, ttt };
 const MECH_GAMES = { ball, pipes, gears, robot, circuit, egg };
 const GAMES = { ...MECH_GAMES, ...OLD_GAMES };
@@ -34,7 +36,7 @@ const MENU = [
 
 const $ = (sel) => document.querySelector(sel);
 
-if (!roomId || !/^[A-Za-z0-9_-]{6,64}$/.test(roomId)) {
+if (!roomId || !/^[A-Za-z0-9_-]{12,64}$/.test(roomId)) {
   $('#app').innerHTML = `
     <div class="nolink">
       <h1>Игры с бабушкой</h1>
@@ -150,6 +152,12 @@ async function start() {
   }
 
   $('#home').addEventListener('click', () => ctx.goMenu());
+  // Повернули телефон или поменяли размер окна: перерисовать, чтобы поле (маджонг) заняло новое место.
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderScreen(state.screen || 'menu'), 250);
+  });
   setupFullscreen();
 
   // Указки: где сейчас мышка или палец каждого.
@@ -271,6 +279,11 @@ async function start() {
   // Подписываемся в самом конце, когда всё выше уже объявлено.
   room.subscribe((s) => {
     state = s || {};
+    for (const p of ['styopa', 'babushka']) {
+      const n = state.settings?.names?.[p];
+      NAMES[p] = typeof n === 'string' && n.trim() ? n.trim().slice(0, 20) : DEFAULT_NAMES[p];
+    }
+    pointerEl.querySelector('.pointer-name').textContent = NAMES[other];
     renderHeader(state);
     renderPresence(state);
     renderPings(state, firstState);
@@ -342,7 +355,10 @@ export function speak(text) {
 function setupFullscreen() {
   const btn = document.querySelector('#fullscreen');
   const can = document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches;
-  if (!can) return;
+  if (!can) {
+    document.querySelector('#rotate-btn')?.setAttribute('hidden', '');
+    return;
+  }
   btn.hidden = false;
   const enter = async () => {
     try {
@@ -352,6 +368,9 @@ function setupFullscreen() {
       console.warn('fullscreen', e);
     }
   };
+  document.addEventListener('fullscreenchange', () =>
+    document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement));
+  document.querySelector('#rotate-btn')?.addEventListener('click', enter);
   btn.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
