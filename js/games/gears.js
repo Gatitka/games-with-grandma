@@ -169,11 +169,12 @@ export function render(el, st, ctx) {
   kinds.forEach((s, i) => {
     const y = top + 52 + i * 120;
     const left = L.tray[s] - (used[s] || 0);
-    const k = 46 / (R[s] + 12);
+    // Один масштаб для всех: маленькая и большая шестерёнки и в коробке видны разного размера.
+    const k = 0.42;
     b += `<g class="tray-item ${left > 0 ? 'can' : 'empty'}" data-s="${s}">
       <rect x="60" y="${y}" width="340" height="108" rx="18" fill="#fffaf2" stroke="#ecd9bb" stroke-width="3"/>
-      <g transform="translate(118,${y + 54}) scale(${k})" opacity="${left > 0 ? 1 : 0.3}">${gearPath(R[s], COLORS[s])}</g>
-      <text x="180" y="${y + 63}" font-size="25" class="t" style="fill:${left > 0 ? INK : '#b9a990'}">${NAMES[s]}</text>
+      <g transform="translate(125,${y + 54}) scale(${k})" opacity="${left > 0 ? 1 : 0.3}">${gearPath(R[s], COLORS[s])}</g>
+      <text x="196" y="${y + 63}" font-size="25" class="t" style="fill:${left > 0 ? INK : '#b9a990'}">${NAMES[s]}</text>
       <circle cx="362" cy="${y + 54}" r="25" fill="${left > 0 ? '#ffd54a' : '#eee2cf'}"/><text x="362" y="${y + 64}" font-size="28" text-anchor="middle" class="t">${left}</text></g>`;
   });
   b += st.solved ? bigButton('Дальше ▶', 'next') : bigButton(spinning ? '■  Стоп' : '↻  Крутить', spinning ? 'stop' : 'go');
