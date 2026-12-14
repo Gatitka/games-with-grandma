@@ -63,7 +63,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: #fffaf2; border-radius: 24px; box-shadow: 0 4px 0 #ecd9bb, 0 10px 30px rgba(120, 80, 30, .12);
   container-type: size; overflow: hidden; touch-action: manipulation;
 }
-#screen { position: absolute; inset: 0; }
+/* z-index делает #screen отдельным слоем: плитки маджонга с большим z-index не перекрывают указки */
+#screen { position: absolute; inset: 0; z-index: 0; }
 
 /* Указка второго игрока */
 .pointer {
@@ -205,13 +206,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #stage { border-radius: 14px; }
 }
 
-/* Телефон вертикально: подсказать повернуть */
+/* Телефон вертикально: крупно подсказать повернуть */
+.rotate-hint { display: none; }
 @media (orientation: portrait) and (max-width: 700px) {
-  .stage-wrap::before {
-    content: 'Поверни телефон боком 📱↻'; position: absolute; top: 60px; left: 0; right: 0;
-    text-align: center; color: #a08f7c; font-weight: 700;
+  .rotate-hint {
+    display: flex; flex-direction: column; align-items: center; gap: 10px; flex: none;
+    margin: 8px 12px 0; padding: 14px; border-radius: 18px; background: #fff3b0;
+    text-align: center; font-weight: 800; font-size: 20px; color: #6b4b2a;
   }
+  .rotate-phone { font-size: 56px; line-height: 1; animation: tilt 2s ease-in-out infinite; }
+  .rotate-hint .btn { font-size: 20px; }
 }
+@keyframes tilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+#fullscreen { display: grid; place-items: center; color: var(--accent); }
+#fullscreen[hidden] { display: none; }
+#fullscreen .fs-out, .is-fullscreen #fullscreen .fs-in { display: none; }
+.is-fullscreen #fullscreen .fs-out { display: block; }
+.mj-mixed { background: #fff3b0; color: #6b4b2a; border-radius: 12px; padding: .5cqh 1.5cqw; font-weight: 800; font-size: 2cqw; }
 
 .status-msg {
   height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh;
@@ -373,10 +384,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Телефон боком: панель сбоку, чтобы поле было выше и крупнее */
 @media (max-height: 500px) and (orientation: landscape) {
   #app { flex-direction: row; }
-  .bar { flex-direction: column; height: auto; width: 74px; padding: 6px 4px; gap: 8px; justify-content: flex-start; }
-  .presence { flex: 0 0 auto; flex-direction: column; gap: 4px; align-items: stretch; }
-  .who { font-size: 12px; padding: 3px 6px; text-align: center; }
-  .stars { min-width: 0; text-align: center; font-size: 15px; }
+  /* Кнопки крупнее и ближе к середине по высоте: удобнее достать пальцем */
+  .bar { flex-direction: column; height: auto; width: 92px; padding: 8px 6px; gap: 12px; justify-content: center; }
+  .bar .btn-round { width: 64px; height: 64px; font-size: 32px; flex: none; }
+  .presence { flex: 0 0 auto; flex-direction: column; gap: 5px; align-items: stretch; }
+  .who { font-size: 14px; padding: 4px 6px; text-align: center; }
+  .stars { min-width: 0; text-align: center; font-size: 18px; }
   .stage-wrap { padding: 4px 4px 4px 0; }
 }
 

@@ -202,12 +202,60 @@ function robot(body, stroke, face) {
 </svg>`;
 }
 
+
+/* ---------- Кубические герои (в духе игр из кубиков, рисунок свой) ---------- */
+// Голова из пикселей 10×10. Буквы — цвета из палитры, точка — пусто.
+function pixels(rows, pal) {
+  let out = '';
+  rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (pal[ch]) out += `<rect x="${x * 10}" y="${y * 10}" width="10.4" height="10.4" fill="${pal[ch]}"/>`;
+    }),
+  );
+  return `<svg viewBox="-4 -4 108 108" width="100%" height="100%" shape-rendering="crispEdges">
+  <rect x="-3" y="-3" width="106" height="106" fill="#3b2a20" opacity=".85"/>${out}
+  <rect x="0" y="0" width="100" height="100" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="2"/></svg>`;
+}
+// Лица: строки 4–9 головы (глаза, нос, щёки, рот).
+const HERO_FACES = {
+  smile: ['wb....bw', '...nn...', 'p......p', '.m....m.', '..mmmm..'],
+  laugh: ['wb....bw', '...nn...', 'p.mmmm.p', '.mttttm.', '..mmmm..'],
+  wink: ['wb....ee', '...nn...', 'p......p', '.m....m.', '..mmmm..'],
+  wow: ['bw....wb', '...nn...', 'p..mm..p', '...mm...', '........'],
+  cool: ['gggggggg', 'g.gn.g..', 'p......p', '..mmmm..', '........'],
+};
+const skin = { k: '#f6cba4', n: '#e2a982', p: '#f2a09a', w: '#ffffff', b: '#3d7ad6', e: '#3b2a20', m: '#8f3a2a', t: '#ffffff', g: '#1d1d1d' };
+// Стёпа: светлые кудряшки — светлые и тёмные пиксели вперемешку.
+function heroStyopa(face) {
+  const top = ['hHhHHhHhHh', 'HhHhHHhHhH', 'hHkHhkHkHh', 'Hkkkkkkkkh'];
+  const rows = top.concat(HERO_FACES[face].map((r) => 'k' + r + 'k'));
+  rows.push('kkkkkkkkkk');
+  rows[4] = 'h' + rows[4].slice(1, 9) + 'H';
+  return pixels(rows.map((r) => r.replace(/\./g, 'k')), { ...skin, H: '#f6dc84', h: '#d8b24a' });
+}
+// Бабушка: каре светло-русое, чёлка набок, волосы до подбородка.
+function heroBabushka(face) {
+  const top = ['.HHHHHHHH.', 'HHHHHHHHhH', 'HhHHHHkkkH', 'Hkkkkkkkkh'];
+  const rows = top.concat(HERO_FACES[face].map((r) => 'k' + r + 'k'));
+  rows.push('.kkkkkkkk.');
+  for (let y = 4; y <= 8; y++) rows[y] = (y % 2 ? 'h' : 'H') + rows[y].slice(1, 9) + (y % 2 ? 'H' : 'h');
+  return pixels(rows.map((r) => r.replace(/\./g, 'k')).map((r, y) => (y === 0 || y === 9 ? '.' + r.slice(1, 9) + '.' : r)), {
+    ...skin, H: '#cfa56b', h: '#a97c44',
+  });
+}
+export const HERO_S = Object.keys(HERO_FACES).map((f) => `heroS_${f}`);
+export const HERO_B = Object.keys(HERO_FACES).map((f) => `heroB_${f}`);
+Object.keys(HERO_FACES).forEach((f) => {
+  PIECES[`heroS_${f}`] = heroStyopa(f);
+  PIECES[`heroB_${f}`] = heroBabushka(f);
+});
+
 export const CATS = ['catShock', 'catGrumpy', 'catHappy', 'catLaugh', 'catLove', 'catSly', 'catPlead', 'catAngry', 'catSleepy', 'catCool', 'catTongue'];
 export const ROBOTS = ['robotBlue', 'robotOrange', 'robotGreen', 'robotPurple', 'robotGold'];
 // Режимы: каждый новый раунд берём новую пару рожиц из пула.
 export const PIECE_SETS = {
   memecats: { name: 'Коты', s: 'catShock', b: 'catGrumpy' },
-  catrobot: { name: 'Кот и робот', s: 'catLaugh', b: 'robotBlue' },
+  heroes: { name: 'Стёпа и бабушка из кубиков', s: 'heroS_smile', b: 'heroB_smile' },
   robots: { name: 'Роботы', s: 'robotGreen', b: 'robotPurple' },
 };
 

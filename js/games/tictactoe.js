@@ -1,4 +1,4 @@
-import { piece, PIECE_SETS, CATS, ROBOTS } from '../art.js';
+import { piece, PIECE_SETS, CATS, ROBOTS, HERO_S, HERO_B } from '../art.js';
 import { pick, shuffle } from '../util.js';
 
 export const meta = { id: 'ttt', title: 'Крестики-нолики', icon: 'ttt' };
@@ -15,9 +15,11 @@ function newFaces(mode, prev = {}) {
   for (let k = 0; k < 10; k++) {
     let s, b;
     if (mode === 'robots') [s, b] = shuffle(ROBOTS);
-    else if (mode === 'catrobot') [s, b] = Math.random() < 0.5 ? [pick(CATS), pick(ROBOTS)] : [pick(ROBOTS), pick(CATS)];
+    // Стёпа всегда играет за кубического Стёпу, бабушка — за кубическую бабушку; меняются только лица.
+    else if (mode === 'heroes') [s, b] = [pick(HERO_S), pick(HERO_B)];
     else [s, b] = shuffle(CATS);
     if (s !== prev.ps && b !== prev.pb && s !== prev.pb && b !== prev.ps) return { ps: s, pb: b };
+    if (mode === 'heroes' && k > 3) return { ps: s, pb: b };
   }
   return { ps: 'catShock', pb: 'catGrumpy' };
 }
