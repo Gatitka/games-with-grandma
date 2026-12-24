@@ -24,6 +24,9 @@ const ARROW = {
 // Поле слева от программы
 const GRID = { x: 470, y: 60, w: 800, h: 880 };
 
+// st.hide — дорожка робота спрятана (общая настройка для обоих, сохраняется между полями).
+const fresh = (lv, st) => ({ ...newField(lv), hide: !!st?.hide });
+
 export function initialState() {
   return newField(0);
 }
@@ -200,15 +203,16 @@ export function render(el, st, ctx) {
   // Стрелки
   b += card(40, 222, 380, 330);
   b += arrowBtn(230, 300, 'U', 100, null, 'add add-U') + arrowBtn(118, 410, 'L', 100, null, 'add add-L') + arrowBtn(342, 410, 'R', 100, null, 'add add-R') + arrowBtn(230, 480, 'D', 100, null, 'add add-D');
-  b += smallButton(40, 572, 180, 90, '⌫ Убрать', 'undo', { fs: 28 });
-  b += smallButton(240, 572, 180, 90, '🧽 Всё', 'wipe', { fs: 28 });
+  b += smallButton(40, 566, 180, 76, '⌫ Убрать', 'undo', { fs: 28 });
+  b += smallButton(240, 566, 180, 76, '🧽 Всё', 'wipe', { fs: 28 });
+  b += smallButton(40, 656, 380, 76, st.hide ? '🙈 Дорожка спрятана' : '👀 Дорожка видна', 'track', { fs: 28, active: !!st.hide });
   LEVELS.forEach((_, i) => {
-    b += smallButton(40 + i * 75, 682, 64, 64, String(i + 1), `lvl lvl-${i}`, { active: i === st.lv, fs: 28 });
+    b += smallButton(40 + i * 75, 746, 64, 64, String(i + 1), `lvl lvl-${i}`, { active: i === st.lv, fs: 28 });
   });
-  b += smallButton(340, 682, 80, 64, '🔄', 'fresh', { fs: 30 });
-  if (st.result === 'win') b += bigButton('Дальше ▶', 'next', { y: 780, h: 120 });
-  else if (running) b += bigButton('■  Стоп', 'stop', { y: 780, h: 120 });
-  else b += bigButton('▶  Поехали!', 'go', { y: 780, h: 120, disabled: !prog.length });
+  b += smallButton(340, 746, 80, 64, '🔄', 'fresh', { fs: 30 });
+  if (st.result === 'win') b += bigButton('Дальше ▶', 'next', { y: 830, h: 110 });
+  else if (running) b += bigButton('■  Стоп', 'stop', { y: 830, h: 110 });
+  else b += bigButton('▶  Поехали!', 'go', { y: 830, h: 110, disabled: !prog.length });
 
   // Поле
   const rocks = new Set(st.rocks ? st.rocks.split(',').map(Number) : []);
@@ -219,7 +223,8 @@ export function render(el, st, ctx) {
     b += `<rect x="${x + 4}" y="${y + 4}" width="${s - 8}" height="${s - 8}" rx="${s * 0.12}" fill="${odd ? '#d7ecbf' : '#e3f2cf'}"/>`;
     if (rocks.has(i)) b += `<g transform="translate(${x + s / 2},${y + s / 2}) scale(${s / 120})">${rockArt()}</g>`;
   }
-  // Путь программы пунктиром (без учёта камней — видно, куда поедет)
+  // Путь программы пунктиром. Если дорожку спрятали, путь надо держать в голове;
+  // после победы показываем его в любом случае.
   let pos = st.start;
   const pts = [at(pos)];
   for (const cmd of prog) {
@@ -231,7 +236,7 @@ export function render(el, st, ctx) {
     pts.push(at(pos));
     if (rocks.has(pos)) break;
   }
-  if (pts.length > 1) b += `<path d="M${pts.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="#e8743b" stroke-width="7" stroke-dasharray="2 18" stroke-linecap="round"/>`;
+  if (pts.length > 1 && (!st.hide || st.result === 'win')) b += `<path d="M${pts.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="#e8743b" stroke-width="7" stroke-dasharray="2 18" stroke-linecap="round"/>`;
   {
     const [x, y] = at(st.apple);
     b += `<g transform="translate(${x},${y}) scale(${s / 110})">${appleArt()}</g>`;
@@ -264,9 +269,10 @@ export function render(el, st, ctx) {
   });
   onClick(el, '.undo', () => edit((p) => p.slice(0, -2)));
   onClick(el, '.wipe', () => edit(() => ''));
-  onClick(el, '.lvl', (g) => ctx.set('robot', newField(Number(g.getAttribute('class').match(/lvl-(\d+)/)[1]))));
-  onClick(el, '.fresh', () => ctx.set('robot', newField(st.lv)));
-  onClick(el, '.next', () => ctx.set('robot', newField(Math.min(st.lv + 1, LEVELS.length - 1))));
+  onClick(el, '.lvl', (g) => ctx.set('robot', fresh(Number(g.getAttribute('class').match(/lvl-(\d+)/)[1]), ctx.state.robot)));
+  onClick(el, '.track', () => ctx.set('robot/hide', !ctx.state.robot?.hide));
+  onClick(el, '.fresh', () => ctx.set('robot', fresh(st.lv, ctx.state.robot)));
+  onClick(el, '.next', () => ctx.set('robot', fresh(Math.min(st.lv + 1, LEVELS.length - 1), ctx.state.robot)));
   onClick(el, '.go', () => ctx.set('robot', { ...st, run: { n: Math.random(), by: ctx.who }, result: null }));
   onClick(el, '.stop', () => ctx.set('robot', { ...st, run: null, result: null }));
 }
