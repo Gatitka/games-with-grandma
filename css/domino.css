@@ -1,0 +1,6 @@
+/* Домино */
+svg.domino .dm-new { animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: center; }
+svg.domino .dm-pulse { animation: dm-pulse 1s ease-in-out infinite; }
+svg.domino .dm-no { animation: dm-no .4s; }
+@keyframes dm-pulse { 50% { opacity: .55; } }
+@keyframes dm-no { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }

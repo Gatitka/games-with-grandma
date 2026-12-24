@@ -277,7 +277,15 @@ function newLevel(i, ctx, done) {
   const s = SHAPES[i];
   const tiles = s.pos.map((p) => ({ ...p }));
   deal(tiles, makePairs(i, tiles.length / 2, letterKeys(ctx)));
-  return { level: i, view: 'game', tiles: tiles.map((t) => ({ ...t, gone: false })), sel: { styopa: -1, babushka: -1 }, hint: '', done: done || '' };
+  const all = tiles.map((t) => ({ ...t, gone: false }));
+  // first — исходный расклад для кнопки «Всё сначала»: по ходу игры плитки могут перекладываться.
+  return { level: i, view: 'game', tiles: all, first: JSON.stringify(all), sel: { styopa: -1, babushka: -1 }, hint: '', done: done || '' };
+}
+
+// Все плитки снова на поле. У партий, начатых до появления кнопки, исходного расклада нет: раздаём уровень заново.
+function restart(st, ctx) {
+  if (!st.first) return newLevel(st.level, ctx, st.done);
+  return { ...st, tiles: JSON.parse(st.first), sel: { styopa: -1, babushka: -1 }, hint: '', mixed: 0 };
 }
 
 export function initialState() {
@@ -358,6 +366,7 @@ export function render(el, st, ctx) {
         <span class="mj-count">Пар: ${live.length / 2}</span>
         <button class="btn ib hint-btn"><span class="ib-ico">💡</span><span class="ib-txt">Подсказка</span></button>
         <button class="btn ib shuffle"><span class="ib-ico">🔀</span><span class="ib-txt">Перемешать</span></button>
+        <button class="btn ib restart" ${live.length === tiles.length ? 'disabled' : ''}><span class="ib-ico">↩️</span><span class="ib-txt">Всё сначала</span></button>
       </div>
       ${justMixed ? '<div class="mj-mixed">🔀 Плитки перемешались, чтобы ходы были!</div>' : ''}
       <div class="mj-stage"><div class="mj-board"></div></div>
@@ -390,6 +399,7 @@ export function render(el, st, ctx) {
   board.innerHTML = tileEls;
 
   el.querySelector('.levels').addEventListener('click', () => save({ view: 'levels' }));
+  el.querySelector('.restart').addEventListener('click', () => ctx.set('mahjong', restart(st, ctx)));
   el.querySelector('.shuffle').addEventListener('click', () => save({ ...mix(), mixed: 0 }));
   el.querySelector('.hint-btn').addEventListener('click', () => {
     // Подсказываем пару, после которой игру точно можно закончить.
@@ -441,4 +451,4 @@ export function render(el, st, ctx) {
 }
 
 // Для проверки логики из тестов.
-export const _test = { newLevel, canFinish, reshuffle, isFree, matchable, SHAPES };
+export const _test = { newLevel, restart, canFinish, reshuffle, isFree, matchable, SHAPES };

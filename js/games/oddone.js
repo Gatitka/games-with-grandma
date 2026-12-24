@@ -72,7 +72,7 @@ export function render(el, st, ctx) {
   const wrong = String(st.wrong || '').split(',').filter(Boolean).map(Number);
   el.innerHTML = `
     <div class="od">
-      <div class="pt-status">${st.solved ? 'Правильно! А почему? Расскажи бабушке!' : 'Что здесь лишнее?'}</div>
+      <div class="pt-status">${st.solved ? `Правильно! А почему? ${isKid ? 'Расскажи!' : `Пусть ${ctx.names.styopa} расскажет!`}` : 'Что здесь лишнее?'}</div>
       <div class="od-items">
         ${st.items
           .map(
