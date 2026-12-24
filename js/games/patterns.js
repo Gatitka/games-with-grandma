@@ -1,110 +1,12 @@
-import { shuffle, pick, range } from '../util.js';
-import { figureSvg, sameFigure, SHAPES, COLORS } from '../figures.js';
+import { cellHtml, rugSvg, RUG_HOLE } from '../cells.js';
+import { LEVELS, makePuzzle } from './patternkinds.js';
 
 export const meta = { id: 'patterns', title: 'Закономерности', icon: 'patterns' };
 
-const COLOR_KEYS = Object.keys(COLORS);
-const base = () => ({ shape: pick(['circle', 'square', 'triangle', 'star', 'heart']), color: pick(COLOR_KEYS), count: 1, rot: 0, size: 1, fill: 'solid' });
-
-// Одно правило: функция (шаг) → изменения фигуры, плюс описание для бабушки.
-function ruleRotate() {
-  const step = pick([45, 90]);
-  const shape = pick(['arrow', 'triangle']);
-  return { len: 5, apply: (f, k) => ({ ...f, shape, rot: (k * step) % 360 }), text: `стрелка поворачивается на ${step}° каждый шаг`, uses: ['shape', 'rot'] };
-}
-function ruleColor() {
-  const cols = shuffle(COLOR_KEYS).slice(0, pick([2, 3]));
-  return { len: 5, apply: (f, k) => ({ ...f, color: cols[k % cols.length] }), text: `цвета повторяются по кругу (${cols.length})`, uses: ['color'] };
-}
-function ruleShape() {
-  const sh = shuffle(SHAPES.filter((s) => s !== 'arrow')).slice(0, pick([2, 3]));
-  return { len: 5, apply: (f, k) => ({ ...f, shape: sh[k % sh.length] }), text: `фигуры повторяются по кругу (${sh.length})`, uses: ['shape'] };
-}
-function ruleCount() {
-  return { len: 4, apply: (f, k) => ({ ...f, count: k + 1 }), text: 'каждый раз фигур становится на одну больше', uses: ['count'] };
-}
-function ruleFill() {
-  return { len: 5, apply: (f, k) => ({ ...f, fill: k % 2 ? 'empty' : 'solid' }), text: 'закрашенная и пустая фигура чередуются', uses: ['fill'] };
-}
-function ruleSize() {
-  const sizes = [0.45, 0.6, 0.75, 0.9];
-  return { len: 3, apply: (f, k) => ({ ...f, size: sizes[k] }), text: 'фигура каждый раз становится больше', uses: ['size'] };
-}
-
-const SINGLE = [ruleRotate, ruleColor, ruleShape, ruleCount, ruleFill, ruleSize];
-
-function distractors(answer, uses) {
-  const variants = [];
-  const tweak = {
-    color: (f) => ({ ...f, color: pick(COLOR_KEYS.filter((c) => c !== f.color)) }),
-    shape: (f) => ({ ...f, shape: pick(SHAPES.filter((s) => s !== f.shape)), rot: 0 }),
-    count: (f) => ({ ...f, count: f.count === 1 ? 2 : f.count - 1 }),
-    rot: (f) => ({ ...f, rot: (f.rot + pick([45, 90, 180])) % 360 }),
-    fill: (f) => ({ ...f, fill: f.fill === 'solid' ? 'empty' : 'solid' }),
-    size: (f) => ({ ...f, size: f.size > 0.7 ? 0.5 : 0.95 }),
-  };
-  const keys = [...uses, ...shuffle(['color', 'shape', 'fill', 'count'])];
-  for (let tries = 0; variants.length < 3 && tries < 60; tries++) {
-    const k = keys[tries % keys.length];
-    let f = tweak[k](answer);
-    if (k === 'shape' && answer.shape === 'arrow') f = { ...f, shape: 'arrow', rot: (answer.rot + 90) % 360 };
-    if (!sameFigure(f, answer) && !variants.some((v) => sameFigure(v, f))) variants.push(f);
-  }
-  return variants;
-}
-
-function makeSequence(level) {
-  let rules;
-  if (level === 1) rules = [pick(SINGLE)()];
-  else {
-    const [a, b] = shuffle(SINGLE).slice(0, 2).map((r) => r());
-    if (a.uses.some((u) => b.uses.includes(u))) return makeSequence(level);
-    rules = [a, b];
-  }
-  const len = Math.min(...rules.map((r) => r.len)) + (level === 1 ? 0 : 0);
-  const start = base();
-  const all = range(len + 1).map((k) => rules.reduce((f, r) => r.apply(f, k), start));
-  const answer = all[len];
-  return {
-    kind: 'row',
-    items: all.slice(0, len),
-    answer,
-    rule: rules.map((r) => r.text).join(' и '),
-    uses: rules.flatMap((r) => r.uses),
-  };
-}
-
-function makeMatrix() {
-  // Строки — разные фигуры, столбцы — разное количество; цвета в каждой строке переставлены.
-  const shapes = shuffle(['circle', 'square', 'triangle', 'star', 'heart']).slice(0, 3);
-  const counts = shuffle([1, 2, 3]);
-  const cols = shuffle(COLOR_KEYS).slice(0, 3);
-  const items = [];
-  for (let r = 0; r < 3; r++) {
-    for (let c = 0; c < 3; c++) {
-      items.push({ shape: shapes[r], count: counts[c], color: cols[(r + c) % 3], rot: 0, size: 1, fill: 'solid' });
-    }
-  }
-  const answer = items.pop();
-  return {
-    kind: 'grid',
-    items,
-    answer,
-    rule: 'в строке одна фигура, в столбце одно количество, а цвета в каждой строке и столбце не повторяются',
-    uses: ['shape', 'count', 'color'],
-  };
-}
-
 export function newRound(level, prev) {
-  const p = level === 3 ? makeMatrix() : makeSequence(level);
-  const options = shuffle([p.answer, ...distractors(p.answer, p.uses)]);
   return {
     level,
-    kind: p.kind,
-    items: p.items,
-    options,
-    correct: options.findIndex((o) => sameFigure(o, p.answer)),
-    rule: p.rule,
+    ...makePuzzle(level, prev?.type),
     wrong: '',
     solved: false,
     showRule: false,
@@ -116,35 +18,57 @@ export function initialState() {
   return newRound(1, null);
 }
 
+const fig = (c) => `<div class="pt-fig">${cellHtml(c)}</div>`;
+const sign = (s) => `<div class="pt-sign">${s}</div>`;
+
+// Условие задачки. q — клетка с вопросом (после ответа в ней правильная картинка).
+const LAYOUT = {
+  row: (items, q) => `<div class="pt-row ${items.length > 5 ? 'long' : ''}">${items.map(fig).join('')}${q}</div>`,
+  grid: (items, q) => `<div class="pt-grid">${items.map(fig).join('')}${q}</div>`,
+  grid2: ([a, b, c], q) => `<div class="pt-two">${fig(a)}${sign('→')}${fig(b)}${fig(c)}${sign('→')}${q}</div>`,
+  pair: ([a], q) => `<div class="pt-row big">${fig(a)}${sign('→')}${q}</div>`,
+  mirror: ([a], q) => `<div class="pt-row big">${fig(a)}<div class="pt-mirror"></div>${q}</div>`,
+  plus: ([a, b], q) => `<div class="pt-row big">${fig(a)}${sign('+')}${fig(b)}${sign('=')}${q}</div>`,
+  minus: ([a, b], q) => `<div class="pt-row big">${fig(a)}${sign('−')}${fig(b)}${sign('=')}${q}</div>`,
+  half: ([a], q, answer) => `<div class="pt-half"><div>${cellHtml(a)}</div><div class="pt-half-q">${answer ? cellHtml(answer) : '<span>?</span>'}</div></div>`,
+  rug: ([a], q, answer) => {
+    const h = RUG_HOLE;
+    const box = `left:${(h.x / 160) * 100}%;top:${h.y}%;width:${(h.s / 160) * 100}%;height:${h.s}%`;
+    return `<div class="pt-rug">${rugSvg(a, true)}${answer ? '' : `<div class="pt-hole" style="${box}">?</div>`}</div>`;
+  },
+};
+
 export function render(el, st, ctx) {
   const isKid = ctx.who === 'styopa';
   const wrong = String(st.wrong || '').split(',').filter(Boolean).map(Number);
   const items = st.items || [];
-  const fig = (f, cls = '') => `<div class="pt-fig ${cls}">${figureSvg(f)}</div>`;
-  const question = `<div class="pt-fig pt-q">${st.solved ? figureSvg(st.options[st.correct]) : '?'}</div>`;
-  const body =
-    st.kind === 'grid'
-      ? `<div class="pt-grid">${items.map((f) => fig(f)).join('')}${question}</div>`
-      : `<div class="pt-row">${items.map((f) => fig(f)).join('')}${question}</div>`;
+  const answer = st.solved ? st.options[st.correct] : null;
+  const q = `<div class="pt-fig pt-q ${answer ? 'done' : ''}">${answer ? cellHtml(answer) : '?'}</div>`;
+  const ask = st.ask || 'Какая фигура должна быть вместо «?»';
 
   el.innerHTML = `
     <div class="pt">
       <div class="pt-top">
-        <div class="pt-status">${st.solved ? 'Правильно! 🎉' : 'Какая фигура должна быть вместо «?»'}</div>
+        <div class="pt-status">${st.solved ? 'Правильно! 🎉' : ask}</div>
         <div class="pt-levels">
-          ${[1, 2, 3].map((l) => `<button class="btn lvl ${l === st.level ? 'active' : ''}" data-l="${l}">${'★'.repeat(l)}</button>`).join('')}
+          ${Object.keys(LEVELS).map(Number).map((l) => `<button class="btn lvl ${l === st.level ? 'active' : ''}" data-l="${l}" title="Уровень ${l}">★ ${l}</button>`).join('')}
         </div>
       </div>
-      ${body}
-      <div class="pt-options">
+      <div class="pt-body">${(LAYOUT[st.kind] || LAYOUT.row)(items, q, answer)}</div>
+      <div class="pt-options ${st.kind === 'half' ? 'halves' : ''}">
         ${st.options
-          .map((o, i) => `<button class="pt-opt ${wrong.includes(i) ? 'wrong' : ''} ${st.solved && i === st.correct ? 'right' : ''}" data-i="${i}">${figureSvg(o)}</button>`)
+          .map((o, i) => `<button class="pt-opt ${wrong.includes(i) ? 'wrong' : ''} ${st.solved && i === st.correct ? 'right' : ''}" data-i="${i}">${cellHtml(o)}</button>`)
           .join('')}
       </div>
-      <div class="fl-foot ${isKid ? '' : 'grandma-tools'}">
-        ${!isKid ? `<span class="hint-text">${st.showRule || st.solved ? `Правило: ${st.rule}` : 'Правило видно только вам, нажмите, если нужна подсказка'}</span>
-          <button class="btn ib rule" ${st.showRule ? 'disabled' : ''}><span class="ib-ico">👀</span><span class="ib-txt">Показать правило мне</span></button>` : ''}
-        <button class="btn ${st.solved ? 'btn-big' : 'ib'} next">${st.solved ? 'Дальше' : '<span class="ib-ico">🔄</span><span class="ib-txt">Другая задачка</span>'}</button>
+      <div class="fl-foot grandma-tools">
+        ${!isKid ? `<span class="hint-text">${st.showRule || st.solved ? `Правило: ${st.rule}` : 'Правило видно только вам, нажмите, если нужна подсказка'}</span>` : ''}
+        ${
+          st.solved
+            ? '<button class="btn btn-big next">Дальше</button>'
+            : `${!isKid ? `<button class="btn ib rule" ${st.showRule ? 'disabled' : ''}><span class="ib-ico">👀</span><span class="ib-txt">Показать правило мне</span></button>` : ''}
+               <button class="btn ib help" ${wrong.length >= 2 ? 'disabled' : ''}><span class="ib-ico">💡</span><span class="ib-txt">Убрать лишний ответ</span></button>
+               <button class="btn ib next"><span class="ib-ico">🔄</span><span class="ib-txt">Другая задачка</span></button>`
+        }
       </div>
     </div>`;
 
@@ -166,4 +90,8 @@ export function render(el, st, ctx) {
   el.querySelectorAll('.lvl').forEach((b) => b.addEventListener('click', () => ctx.set('patterns', newRound(Number(b.dataset.l), st))));
   el.querySelector('.next').addEventListener('click', () => ctx.set('patterns', newRound(st.level, st)));
   el.querySelector('.rule')?.addEventListener('click', () => ctx.set('patterns/showRule', true));
+  el.querySelector('.help')?.addEventListener('click', () => {
+    const extra = st.options.findIndex((_, i) => i !== st.correct && !wrong.includes(i));
+    if (extra >= 0) ctx.set('patterns/wrong', [...wrong, extra].join(','));
+  });
 }
