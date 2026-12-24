@@ -44,8 +44,9 @@ export function figureSvg(f) {
     3: [[50, 28], [28, 70], [72, 70]],
     4: [[30, 30], [70, 30], [30, 70], [70, 70]],
     5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+    6: [[28, 22], [72, 22], [28, 50], [72, 50], [28, 78], [72, 78]],
   }[count] || [[50, 50]];
-  const scale = (count === 1 ? 0.95 : count === 2 ? 0.45 : 0.36) * size;
+  const scale = (count === 1 ? 0.95 : count === 2 ? 0.45 : count === 6 ? 0.28 : 0.36) * size;
   const items = spots
     .map(
       ([x, y]) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})"
