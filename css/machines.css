@@ -18,3 +18,23 @@ svg.mech .banner { pointer-events: none; animation: pop .35s; }
 .menu-2 .card { width: 11.6cqw; padding: .9cqw .6cqw; gap: .4cqw; border-radius: 2cqw; }
 .menu-2 .card-icon { width: 8.8cqw; height: 8.8cqw; }
 .menu-2 .card-title { font-size: 1.55cqw; line-height: 1.1; }
+
+/* Пианино зверей */
+svg.music .key { cursor: pointer; }
+svg.music .key.off { opacity: .25; pointer-events: none; }
+svg.music .key text, svg.music #mu-strip, svg.music #mu-singer, svg.music #mu-finger { pointer-events: none; }
+svg.music .key.down { transform: translateY(10px); }
+svg.music .key.down .cap { fill: #fff3b0; }
+svg.music .key.oops { animation: mu-oops .4s; }
+svg.music .key.hint .cap { stroke: #ffb300; stroke-width: 9; }
+svg.music .mu-finger { animation: mu-finger .8s ease-in-out infinite alternate; }
+svg.music .mu-now { animation: mu-now .6s ease-in-out infinite alternate; }
+svg.music .m-open, svg.music .mu-say, .card-icon .m-open { display: none; }
+svg.music .key.down .m-open, svg.music .sing .m-open { display: inline; }
+svg.music .key.down .m-shut, svg.music .sing .m-shut { display: none; }
+svg.music .sing .mu-say { display: inline; }
+@keyframes mu-oops { 25% { transform: translateX(-10px); } 50% { transform: translateX(10px); } 75% { transform: translateX(-6px); } }
+@keyframes mu-finger { to { transform: translateY(16px); } }
+@keyframes mu-now { to { opacity: .9; } }
+/* Первая полка меню (механизмы и музыка): семь карточек в один ряд */
+.menu-2 .menu-sec:nth-of-type(1) .menu-cards { max-width: 100cqw; }
