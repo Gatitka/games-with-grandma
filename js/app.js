@@ -27,12 +27,12 @@ const other = who === 'styopa' ? 'babushka' : 'styopa';
 const NAMES = { styopa: 'Стёпа', babushka: 'Бабушка' };
 const DEFAULT_NAMES = { ...NAMES };
 const OLD_GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, ttt };
-const MECH_GAMES = { ball, pipes, gears, robot, circuit, egg, music };
-const GAMES = { ...MECH_GAMES, ...OLD_GAMES };
+const MECH_GAMES = { ball, pipes, gears, robot, circuit, egg };
+const GAMES = { ...MECH_GAMES, music, ...OLD_GAMES };
 const ALL_ICONS = { ...ICONS, ...MECH_ICONS };
 // Меню: две полки — механизмы с музыкой и игры с буквами и логикой.
 const MENU = [
-  ['Механизмы и музыка', MECH_GAMES],
+  ['Механизмы и музыка', { ...MECH_GAMES, music }],
   ['Буквы и логика', OLD_GAMES],
 ];
 
