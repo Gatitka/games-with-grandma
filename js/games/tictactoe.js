@@ -1,4 +1,5 @@
-import { piece, PIECE_SETS, CATS, ROBOTS, HERO_S, HERO_B } from '../art.js';
+import { piece, PIECE_SETS, CATS } from '../art.js';
+import { COSTUMES_S, COSTUMES_B, CROSSES, RINGS } from '../ttt-art.js';
 import { pick, shuffle } from '../util.js';
 
 export const meta = { id: 'ttt', title: 'Крестики-нолики', icon: 'ttt' };
@@ -10,26 +11,22 @@ const LINES = [
 ];
 const WHO_OF = { s: 'styopa', b: 'babushka' };
 
-// Новая пара рожиц для режима, по возможности не повторяя прошлую.
+// Новая пара рожиц для режима, не повторяя прошлую.
 function newFaces(mode, prev = {}) {
-  for (let k = 0; k < 10; k++) {
-    let s, b;
-    if (mode === 'robots') [s, b] = shuffle(ROBOTS);
-    // Стёпа всегда играет за кубического Стёпу, бабушка — за кубическую бабушку; меняются только лица.
-    else if (mode === 'heroes') [s, b] = [pick(HERO_S), pick(HERO_B)];
-    else [s, b] = shuffle(CATS);
-    if (s !== prev.ps && b !== prev.pb && s !== prev.pb && b !== prev.ps) return { ps: s, pb: b };
-    if (mode === 'heroes' && k > 3) return { ps: s, pb: b };
-  }
-  return { ps: 'catShock', pb: 'catGrumpy' };
+  const other = (list) => pick(list.filter((f) => f !== prev.ps && f !== prev.pb));
+  if (mode === 'costumes') return { ps: other(COSTUMES_S), pb: other(COSTUMES_B) };
+  if (mode === 'monsters') return { ps: other(CROSSES), pb: other(RINGS) };
+  const [s, b] = shuffle(CATS.filter((f) => f !== prev.ps && f !== prev.pb));
+  return { ps: s, pb: b };
 }
 
 export function initialState() {
-  return { board: '.........', turn: 's', first: 's', set: 'memecats', ...newFaces('memecats'), winner: null, line: null };
+  return { board: '.........', turn: 's', first: 's', set: 'costumes', ...newFaces('costumes'), winner: null, line: null };
 }
 
+// Партия со старыми фигурками (кубические лица, роботы) начинается заново с новыми.
 export function needsRestart(st) {
-  return !st.ps || !PIECE_SETS[st.set];
+  return !PIECE_SETS[st.set] || !piece(st.ps) || !piece(st.pb);
 }
 
 function findWinner(board) {
@@ -44,7 +41,11 @@ function findWinner(board) {
 }
 
 export function render(el, st, ctx) {
-  const faces = { s: st.ps || 'catShock', b: st.pb || 'catGrumpy' };
+  if (needsRestart(st)) {
+    ctx.set('ttt', initialState());
+    return;
+  }
+  const faces = { s: st.ps, b: st.pb };
   const pieceOf = (m) => piece(faces[m]);
   const line = st.line ? st.line.split('').map(Number) : [];
   const myTurn = !st.winner && st.turn === ctx.mark;
@@ -81,7 +82,7 @@ export function render(el, st, ctx) {
         ${st.board
           .split('')
           .map(
-            (m, i) => `<button class="cell ${line.includes(i) ? 'win' : ''} ${m === '.' && myTurn ? 'free' : ''}" data-i="${i}" aria-label="клетка ${i + 1}">
+            (m, i) => `<button class="cell ${line.includes(i) ? 'win' : ''} ${m === '.' ? (myTurn ? 'free' : '') : `by-${m}`}" data-i="${i}" aria-label="клетка ${i + 1}">
               ${m === '.' ? '' : `<span class="cell-piece pop">${pieceOf(m)}</span>`}
             </button>`,
           )
@@ -110,8 +111,8 @@ export function render(el, st, ctx) {
       });
       if (res.winner && res.winner !== 'draw') {
         ctx.celebrate();
+        ctx.addStar();
         if (res.winner === 's') {
-          ctx.addStar();
           ctx.say('Ура! Ты победил!', 'styopa');
         } else {
           ctx.say('Бабушка победила! Давай ещё разок!', 'styopa');

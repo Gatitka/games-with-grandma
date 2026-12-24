@@ -1,5 +1,7 @@
 // Все картинки нарисованы здесь же в SVG, без внешних файлов.
 
+import { TTT_PIECES } from './ttt-art.js';
+
 const OUT = '#3b2a20';
 
 function hand(skin, line, sleeve, sleeveLine) {
@@ -94,18 +96,6 @@ const PIECES = {
     <circle cx="74" cy="68" r="5" fill="#f4a0a0" opacity="0.7"/>
     <ellipse cx="50" cy="66" rx="4" ry="3" fill="#e86a7a"/>
     <path d="M40 74 q5 7 10 0 q5 7 10 0" fill="none" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>`),
-  dog: `
-<svg viewBox="0 0 100 100" width="100%" height="100%">
-  <ellipse cx="18" cy="46" rx="11" ry="24" transform="rotate(18 18 46)" fill="#7a4a24" stroke="#4a2a10" stroke-width="3"/>
-  <ellipse cx="82" cy="46" rx="11" ry="24" transform="rotate(-18 82 46)" fill="#7a4a24" stroke="#4a2a10" stroke-width="3"/>
-  <ellipse cx="50" cy="54" rx="32" ry="34" fill="#c58b4e" stroke="#4a2a10" stroke-width="3"/>
-  <ellipse cx="50" cy="72" rx="18" ry="14" fill="#f1d3ae"/>
-  <circle cx="38" cy="50" r="5" fill="${OUT}"/><circle cx="39.5" cy="48.5" r="1.6" fill="#fff"/>
-  <circle cx="62" cy="50" r="5" fill="${OUT}"/><circle cx="63.5" cy="48.5" r="1.6" fill="#fff"/>
-  <ellipse cx="50" cy="64" rx="7" ry="5" fill="${OUT}"/>
-  <path d="M42 74 q8 6 16 0" fill="none" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>
-  <path d="M47 76 h8 v8 a4 4 0 0 1 -8 0 z" fill="#f2788a" stroke="#b04a5a" stroke-width="2"/>
-</svg>`,
   // Хохочет до слёз.
   catLaugh: catBase('#f2b766', '#ffd9b0', '#8a5212', `
     <path d="M26 54 l10 -6 l-10 -6 M74 54 l-10 -6 l10 -6" fill="none" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -163,100 +153,16 @@ const PIECES = {
     <ellipse cx="50" cy="66" rx="4" ry="3" fill="#e86a7a"/>
     <path d="M38 74 h24" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>
     <path d="M44 74 h12 v8 a6 6 0 0 1 -12 0 z" fill="#f2788a" stroke="#b04a5a" stroke-width="2"/>`),
-  robotGreen: robot('#4cc26a', '#1d5a2c', `
-    <path d="M30 50 q7 -10 14 0 M56 50 q7 -10 14 0" fill="none" stroke="${OUT}" stroke-width="4"/>
-    <rect x="30" y="62" width="40" height="10" fill="#fff" stroke="#1d5a2c" stroke-width="2"/>
-    <path d="M30 62 h40 v4 h-40 z" fill="#ffd54a"/>`),
-  robotPurple: robot('#9b6ad6', '#3e2066', `
-    <path d="M28 40 L44 46 M72 40 L56 46" stroke="#3e2066" stroke-width="4"/>
-    <rect x="30" y="48" width="14" height="10" fill="#ff4d4d"/><rect x="56" y="48" width="14" height="10" fill="#ff4d4d"/>
-    <path d="M34 72 h32" stroke="#3e2066" stroke-width="4"/><path d="M38 68 v8 M46 68 v8 M54 68 v8 M62 68 v8" stroke="#3e2066" stroke-width="2"/>`),
-  robotGold: robot('#f2c230', '#7a5a00', `
-    <circle cx="37" cy="50" r="9" fill="#fff" stroke="#7a5a00" stroke-width="2.5"/><circle cx="63" cy="50" r="9" fill="#fff" stroke="#7a5a00" stroke-width="2.5"/>
-    <circle cx="37" cy="50" r="2" fill="${OUT}"/><circle cx="63" cy="50" r="2" fill="${OUT}"/>
-    <ellipse cx="50" cy="72" rx="6" ry="6" fill="#5a1f1f"/>`),
-  robotBlue: robot('#4a90e2', '#1f3f6b', `
-    <rect x="30" y="42" width="14" height="14" fill="#fff"/><rect x="56" y="42" width="14" height="14" fill="#fff"/>
-    <rect x="36" y="46" width="6" height="6" fill="${OUT}"/><rect x="58" y="46" width="6" height="6" fill="${OUT}"/>
-    <rect x="34" y="64" width="32" height="6" fill="#ffd54a"/>
-    <rect x="38" y="64" width="4" height="6" fill="#1f3f6b"/><rect x="48" y="64" width="4" height="6" fill="#1f3f6b"/><rect x="58" y="64" width="4" height="6" fill="#1f3f6b"/>`),
-  robotOrange: robot('#f08a24', '#7a3c00', `
-    <rect x="30" y="38" width="22" height="22" fill="#fff"/>
-    <rect x="38" y="46" width="8" height="8" fill="${OUT}"/>
-    <rect x="58" y="44" width="12" height="8" fill="#fff"/>
-    <rect x="62" y="46" width="4" height="4" fill="${OUT}"/>
-    <rect x="32" y="66" width="36" height="5" fill="#7a3c00"/>
-    <rect x="32" y="62" width="5" height="5" fill="#7a3c00"/><rect x="63" y="62" width="5" height="5" fill="#7a3c00"/>`),
+  // Костюмы, живые крестики и нолики
+  ...TTT_PIECES,
 };
-
-function robot(body, stroke, face) {
-  return `
-<svg viewBox="0 0 100 100" width="100%" height="100%">
-  <line x1="50" y1="24" x2="50" y2="10" stroke="${stroke}" stroke-width="4"/>
-  <rect x="44" y="4" width="12" height="10" fill="#e74c3c" stroke="${stroke}" stroke-width="2.5"/>
-  <rect x="10" y="42" width="10" height="20" fill="${body}" stroke="${stroke}" stroke-width="3"/>
-  <rect x="80" y="42" width="10" height="20" fill="${body}" stroke="${stroke}" stroke-width="3"/>
-  <rect x="18" y="24" width="64" height="62" fill="${body}" stroke="${stroke}" stroke-width="3.5"/>
-  <rect x="24" y="30" width="52" height="50" fill="none" stroke="${stroke}" stroke-width="1.5" opacity="0.35"/>
-  ${face}
-</svg>`;
-}
-
-
-/* ---------- Кубические герои (в духе игр из кубиков, рисунок свой) ---------- */
-// Голова из пикселей 10×10. Буквы — цвета из палитры, точка — пусто.
-function pixels(rows, pal) {
-  let out = '';
-  rows.forEach((row, y) =>
-    [...row].forEach((ch, x) => {
-      if (pal[ch]) out += `<rect x="${x * 10}" y="${y * 10}" width="10.4" height="10.4" fill="${pal[ch]}"/>`;
-    }),
-  );
-  return `<svg viewBox="-4 -4 108 108" width="100%" height="100%" shape-rendering="crispEdges">
-  <rect x="-3" y="-3" width="106" height="106" fill="#3b2a20" opacity=".85"/>${out}
-  <rect x="0" y="0" width="100" height="100" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="2"/></svg>`;
-}
-// Лица: строки 4–9 головы (глаза, нос, щёки, рот).
-const HERO_FACES = {
-  smile: ['wb....bw', '...nn...', 'p......p', '.m....m.', '..mmmm..'],
-  laugh: ['wb....bw', '...nn...', 'p.mmmm.p', '.mttttm.', '..mmmm..'],
-  wink: ['wb....ee', '...nn...', 'p......p', '.m....m.', '..mmmm..'],
-  wow: ['bw....wb', '...nn...', 'p..mm..p', '...mm...', '........'],
-  cool: ['gggggggg', 'g.gn.g..', 'p......p', '..mmmm..', '........'],
-};
-const skin = { k: '#f6cba4', n: '#e2a982', p: '#f2a09a', w: '#ffffff', b: '#3d7ad6', e: '#3b2a20', m: '#8f3a2a', t: '#ffffff', g: '#1d1d1d' };
-// Стёпа: светлые кудряшки — светлые и тёмные пиксели вперемешку.
-function heroStyopa(face) {
-  const top = ['hHhHHhHhHh', 'HhHhHHhHhH', 'hHkHhkHkHh', 'Hkkkkkkkkh'];
-  const rows = top.concat(HERO_FACES[face].map((r) => 'k' + r + 'k'));
-  rows.push('kkkkkkkkkk');
-  rows[4] = 'h' + rows[4].slice(1, 9) + 'H';
-  return pixels(rows.map((r) => r.replace(/\./g, 'k')), { ...skin, H: '#f6dc84', h: '#d8b24a' });
-}
-// Бабушка: каре светло-русое, чёлка набок, волосы до подбородка.
-function heroBabushka(face) {
-  const top = ['.HHHHHHHH.', 'HHHHHHHHhH', 'HhHHHHkkkH', 'Hkkkkkkkkh'];
-  const rows = top.concat(HERO_FACES[face].map((r) => 'k' + r + 'k'));
-  rows.push('.kkkkkkkk.');
-  for (let y = 4; y <= 8; y++) rows[y] = (y % 2 ? 'h' : 'H') + rows[y].slice(1, 9) + (y % 2 ? 'H' : 'h');
-  return pixels(rows.map((r) => r.replace(/\./g, 'k')).map((r, y) => (y === 0 || y === 9 ? '.' + r.slice(1, 9) + '.' : r)), {
-    ...skin, H: '#cfa56b', h: '#a97c44',
-  });
-}
-export const HERO_S = Object.keys(HERO_FACES).map((f) => `heroS_${f}`);
-export const HERO_B = Object.keys(HERO_FACES).map((f) => `heroB_${f}`);
-Object.keys(HERO_FACES).forEach((f) => {
-  PIECES[`heroS_${f}`] = heroStyopa(f);
-  PIECES[`heroB_${f}`] = heroBabushka(f);
-});
 
 export const CATS = ['catShock', 'catGrumpy', 'catHappy', 'catLaugh', 'catLove', 'catSly', 'catPlead', 'catAngry', 'catSleepy', 'catCool', 'catTongue'];
-export const ROBOTS = ['robotBlue', 'robotOrange', 'robotGreen', 'robotPurple', 'robotGold'];
 // Режимы: каждый новый раунд берём новую пару рожиц из пула.
 export const PIECE_SETS = {
+  costumes: { name: 'Стёпа и бабушка в костюмах', s: 'sPirate', b: 'bQueen' },
+  monsters: { name: 'Живые крестики и нолики', s: 'xOne', b: 'oSweet' },
   memecats: { name: 'Коты', s: 'catShock', b: 'catGrumpy' },
-  heroes: { name: 'Стёпа и бабушка из кубиков', s: 'heroS_smile', b: 'heroB_smile' },
-  robots: { name: 'Роботы', s: 'robotGreen', b: 'robotPurple' },
 };
 
 export function piece(name) {
@@ -266,10 +172,10 @@ export function piece(name) {
 export const ICONS = {
   ttt: `<svg viewBox="0 0 100 100" width="100%" height="100%">
     <path d="M36 10 V90 M64 10 V90 M10 36 H90 M10 64 H90" stroke="#6b4b8a" stroke-width="5" stroke-linecap="round"/>
-    <g transform="translate(10,10) scale(0.24)">${inner(PIECES.catShock)}</g>
-    <g transform="translate(38,38) scale(0.24)">${inner(PIECES.dog)}</g>
-    <g transform="translate(66,66) scale(0.24)">${inner(PIECES.catShock)}</g>
-    <g transform="translate(66,10) scale(0.24)">${inner(PIECES.robotBlue)}</g>
+    <g transform="translate(10,10) scale(0.24)">${inner(PIECES.xOne)}</g>
+    <g transform="translate(38,38) scale(0.24)">${inner(PIECES.oSweet)}</g>
+    <g transform="translate(66,66) scale(0.24)">${inner(PIECES.xOne)}</g>
+    <g transform="translate(66,10) scale(0.24)">${inner(PIECES.oSweet)}</g>
   </svg>`,
   letters: `<svg viewBox="0 0 100 100" width="100%" height="100%">
     <rect x="8" y="12" width="38" height="38" rx="8" fill="#ffd54a" stroke="#b38b00" stroke-width="3"/>
@@ -316,6 +222,13 @@ export const ICONS = {
     <g transform="translate(82 34) rotate(180) scale(.3)"><path d="M0 -44 L34 -6 L14 -6 L14 40 L-14 40 L-14 -6 L-34 -6 Z" fill="#e74c3c"/></g>
     <rect x="34" y="56" width="32" height="32" rx="6" fill="#fff" stroke="#6b4b8a" stroke-width="3" stroke-dasharray="5 4"/>
     <text x="50" y="80" font-size="22" font-weight="800" text-anchor="middle" fill="#6b4b8a" font-family="Arial">?</text>
+  </svg>`,
+  domino: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+    <g transform="rotate(-14 34 50)"><rect x="16" y="14" width="36" height="72" rx="8" fill="#fffaf0" stroke="#6b4b2a" stroke-width="3.5"/><path d="M22 50 H46" stroke="#6b4b2a" stroke-width="3"/>
+      <circle cx="26" cy="24" r="4.4" fill="#e74c3c"/><circle cx="34" cy="32" r="4.4" fill="#e74c3c"/><circle cx="42" cy="40" r="4.4" fill="#e74c3c"/>
+      <circle cx="26" cy="60" r="4.4" fill="#3b82f6"/><circle cx="42" cy="60" r="4.4" fill="#3b82f6"/><circle cx="26" cy="76" r="4.4" fill="#3b82f6"/><circle cx="42" cy="76" r="4.4" fill="#3b82f6"/></g>
+    <g transform="rotate(12 70 54)"><rect x="54" y="20" width="34" height="68" rx="8" fill="#fffaf0" stroke="#6b4b2a" stroke-width="3.5"/><path d="M60 54 H82" stroke="#6b4b2a" stroke-width="3"/>
+      <circle cx="71" cy="37" r="5" fill="#22a55a"/><circle cx="63" cy="63" r="4.4" fill="#8b5cf6"/><circle cx="79" cy="79" r="4.4" fill="#8b5cf6"/></g>
   </svg>`,
   oddone: `<svg viewBox="0 0 100 100" width="100%" height="100%">
     <text x="28" y="42" font-size="30" text-anchor="middle">🍎</text>

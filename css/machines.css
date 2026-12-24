@@ -14,7 +14,7 @@ svg.mech .banner { pointer-events: none; animation: pop .35s; }
 .menu-2 .menu-title { font-size: 3.2cqw; }
 .menu-sec { display: flex; flex-direction: column; align-items: center; gap: .8cqh; }
 .menu-sub { font-weight: 800; font-size: 1.9cqw; color: #a08f7c; }
-.menu-2 .menu-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: .8cqw; }
+.menu-2 .menu-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: .8cqw; max-width: 76cqw; }
 .menu-2 .card { width: 11.6cqw; padding: .9cqw .6cqw; gap: .4cqw; border-radius: 2cqw; }
 .menu-2 .card-icon { width: 8.8cqw; height: 8.8cqw; }
 .menu-2 .card-title { font-size: 1.55cqw; line-height: 1.1; }
