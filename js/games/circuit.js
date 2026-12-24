@@ -1,5 +1,6 @@
 // Электрическая цепь: доложи провода и включи выключатели — загорится лампочка.
-// Выключатель Стёпы нажимает только Стёпа, бабушкин — только бабушка: без обоих свет не загорится.
+// Выключателей два, нажимать может каждый любой из них.
+// Схемка слева показывает, куда добежал ток; кнопка «Подсказка» — что сделать дальше.
 import { INK, svgWrap, card, area, task, bigButton, smallButton, onClick, banner } from './mech.js';
 
 export const meta = { id: 'circuit', title: 'Лампочка', icon: 'circuit' };
@@ -77,6 +78,7 @@ export function analyze(L, wires, sw) {
     (adj[e.b] = adj[e.b] || []).push([e.a, i]);
   });
   const works = new Set();
+  const loop = new Set(); // рёбра замкнутого круга: по ним ток возвращается в батарейку
   let short = false;
   // Все простые пути от «+» к «−».
   const seen = new Set([bat.a]);
@@ -86,6 +88,7 @@ export function analyze(L, wires, sw) {
       const loads = path.filter((i) => LOADS.includes(E[i].type));
       if (!loads.length) short = true;
       loads.forEach((i) => works.add(i));
+      path.forEach((i) => loop.add(i));
       return;
     }
     for (const [m, i] of adj[n] || []) {
@@ -99,24 +102,150 @@ export function analyze(L, wires, sw) {
   })(bat.a);
   const devices = E.map((e, i) => i).filter((i) => LOADS.includes(E[i].type));
   if (short) works.clear();
-  return { E, works, short, win: !short && devices.every((i) => works.has(i)) };
+  // Куда ток добегает от «+», даже если круг ещё не замкнут.
+  const reach = new Set();
+  const nodes = new Set([bat.a]);
+  const queue = [bat.a];
+  while (queue.length) {
+    const n = queue.shift();
+    if (n === bat.b) continue;
+    for (const [m, i] of adj[n] || []) {
+      reach.add(i);
+      if (nodes.has(m)) continue;
+      nodes.add(m);
+      queue.push(m);
+    }
+  }
+  return { E, works, short, loop, reach, win: !short && devices.every((i) => works.has(i)) };
+}
+
+// Все способы собрать уровень (какие провода поставить).
+const solutions = new Map();
+export function solve(lv) {
+  if (solutions.has(lv)) return solutions.get(lv);
+  const L = LEVELS[lv];
+  const gaps = edges(L).filter((e) => e.type === 'gap').map((e) => e.k);
+  const out = [];
+  for (let m = 0; m < 1 << gaps.length; m++) {
+    const set = gaps.filter((_, i) => m & (1 << i));
+    if (set.length > L.tray) continue;
+    if (analyze(L, Object.fromEntries(set.map((k) => [k, 1])), { S: true, B: true }).win) out.push(set);
+  }
+  solutions.set(lv, out);
+  return out;
+}
+
+// Следующий шаг: какую деталь потрогать (ребро) и что с ней сделать.
+export function nextStep(lv, wires, sw) {
+  const L = LEVELS[lv];
+  const on = Object.keys(wires).filter((k) => wires[k]);
+  const extra = (set) => on.filter((k) => !set.includes(k)).length;
+  const best = [...solve(lv)].sort((a, b) => extra(a) - extra(b) || a.length - b.length)[0];
+  if (!best) return null;
+  const E = edges(L);
+  const wrong = on.find((k) => !best.includes(k));
+  if (wrong) return { k: wrong, line1: 'Этот провод лишний.', line2: 'Нажми — он уберётся' };
+  // Идём от «+» по правильной цепи до первого места, где ток не пройдёт.
+  const bat = E.find((e) => e.type === 'bat');
+  const seen = new Set([bat.a]);
+  const queue = [bat.a];
+  while (queue.length) {
+    const n = queue.shift();
+    for (const e of E) {
+      if (e === bat || (e.a !== n && e.b !== n) || (e.type === 'gap' && !best.includes(e.k))) continue;
+      if (e.type === 'gap' && !wires[e.k]) return { k: e.k, line1: 'Здесь дырка.', line2: 'Нажми — будет провод' };
+      if (e.type === 'swS' && !sw.S) return { k: e.k, line1: 'Ток упёрся.', line2: 'Включи зелёный' };
+      if (e.type === 'swB' && !sw.B) return { k: e.k, line1: 'Ток упёрся.', line2: 'Включи фиолетовый' };
+      const m = e.a === n ? e.b : e.a;
+      if (seen.has(m)) continue;
+      seen.add(m);
+      queue.push(m);
+    }
+  }
+  return null;
 }
 
 export function initialState() {
   return newLevel(0);
 }
-function newLevel(lv) {
-  return { lv, wires: {}, sw: { S: false, B: false }, solved: false };
+// hint — включена ли подсказка (одна на двоих, остаётся и на следующем уровне).
+function newLevel(lv, hint = false) {
+  return { lv, wires: {}, sw: { S: false, B: false }, solved: false, hint: !!hint };
 }
 export function needsRestart(st) {
   return !LEVELS[st.lv];
+}
+
+// Маленькая схема: серое — тока нет, жёлтое — ток добежал, зелёное — круг замкнулся, красное — замыкание.
+function miniScheme(res, sw, wires) {
+  const Q = (n) => {
+    const [c, r] = n.split(',').map(Number);
+    return [80 + c * 50, 600 + r * 43];
+  };
+  const colorOf = (i) => (res.loop.has(i) ? '#2e9d4f' : res.reach.has(i) ? '#ffb300' : '#cfc6ba');
+  const line = (e, col, w = 11) => {
+    const [x1, y1] = Q(e.a);
+    const [x2, y2] = Q(e.b);
+    return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  };
+  const mid = (e) => {
+    const [x1, y1] = Q(e.a);
+    const [x2, y2] = Q(e.b);
+    return [(x1 + x2) / 2, (y1 + y2) / 2];
+  };
+  let lines = '';
+  let marks = '';
+  // При коротком замыкании красным — весь путь, где ток проскочил мимо лампочки.
+  const wireColor = (i) => (res.short && res.reach.has(i) ? '#e53935' : colorOf(i));
+  res.E.forEach((e, i) => {
+    const [x, y] = mid(e);
+    const open = (e.type === 'gap' && !wires[e.k]) || (e.type === 'swS' && !sw.S) || (e.type === 'swB' && !sw.B);
+    if (e.type === 'bat') marks += `<rect x="${x - 15}" y="${y - 21}" width="30" height="42" rx="6" fill="#2c3e50"/><text x="${x}" y="${y + 8}" font-size="21" text-anchor="middle">⚡</text>`;
+    else if (open) {
+      if (e.type === 'gap') lines += `<g stroke-dasharray="1 13">${line(e, '#b9a7d6', 7)}</g>`;
+      else marks += `<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="${e.type === 'swS' ? '#2e9d4f' : '#8a5cc2'}" stroke-width="5"/>`;
+    } else {
+      lines += line(e, wireColor(i));
+      if (LOADS.includes(e.type)) {
+        const lit = res.works.has(i);
+        marks += `<circle cx="${x}" cy="${y}" r="19" fill="${lit ? '#ffe066' : '#fff'}" stroke="${lit ? '#c99a00' : '#b5aa9c'}" stroke-width="4"/><text x="${x}" y="${y + 8}" font-size="21" text-anchor="middle">${{ bulb: '💡', bell: '🔔', fan: '🌀' }[e.type]}</text>`;
+      } else if (e.type !== 'w' && e.type !== 'gap') marks += `<circle cx="${x}" cy="${y}" r="13" fill="${e.type === 'swS' ? '#2e9d4f' : '#8a5cc2'}" stroke="#fff" stroke-width="4"/>`;
+    }
+  });
+  const text = res.short ? ['Ток бежит мимо лампочки!', '#e53935'] : res.win ? ['Круг замкнут, всё работает!', '#2e9d4f'] : res.loop.size ? ['Круг есть, но не всё горит', '#2e9d4f'] : ['Круг ещё не замкнут', '#c77f00'];
+  return `<text x="230" y="557" font-size="22" text-anchor="middle" class="t" style="fill:${text[1]}">${text[0]}</text>${lines}${marks}`;
+}
+
+// Огоньки тока на поле: бегут от «+» до места, где цепь разорвана (или по кругу).
+function sparks(res) {
+  const bat = res.E.find((e) => e.type === 'bat');
+  const use = res.loop.size ? res.loop : res.reach;
+  const dist = { [bat.a]: 0 };
+  const queue = [bat.a];
+  let out = '';
+  const done = new Set();
+  while (queue.length) {
+    const n = queue.shift();
+    res.E.forEach((e, i) => {
+      if (!use.has(i) || done.has(i) || (e.a !== n && e.b !== n)) return;
+      done.add(i);
+      const m = e.a === n ? e.b : e.a;
+      const [x1, y1] = P(n);
+      const [x2, y2] = P(m);
+      out += `<circle r="11" fill="#fff59d" stroke="#ff8f00" stroke-width="5"><animateMotion dur=".7s" repeatCount="indefinite" path="M${x1} ${y1} L${x2} ${y2}"/></circle>`;
+      if (m in dist) return;
+      dist[m] = dist[n] + 1;
+      queue.push(m);
+    });
+  }
+  return `<g pointer-events="none">${out}</g>`;
 }
 
 // ---------- рисунки (на ребре: центр, горизонтально или вертикально)
 const wireLine = (x1, y1, x2, y2, c = '#e74c3c') =>
   `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#7a2a20" stroke-width="26" stroke-linecap="round"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${c}" stroke-width="16" stroke-linecap="round"/>`;
 
-function part(e, on, st, ctx) {
+function part(e, on, st) {
   const [x1, y1] = P(e.a);
   const [x2, y2] = P(e.b);
   const mx = (x1 + x2) / 2;
@@ -156,12 +285,11 @@ function part(e, on, st, ctx) {
       const who = e.type === 'swS' ? 'S' : 'B';
       const col = who === 'S' ? '#2e9d4f' : '#8a5cc2';
       const closed = st.sw[who];
-      const mine = (who === 'S') === (ctx.who === 'styopa');
       const label = who === 'S' ? 'Стёпа' : 'Бабушка';
       const lw = label.length * 15 + 28;
       const lx = vert ? -lw - 70 : -lw / 2;
       const ly = vert ? -17 : 56;
-      return stubs + `<g class="${mine ? 'tap' : ''} switch sw-${who}">` + at(`<rect x="-74" y="-46" width="148" height="92" rx="22" fill="#fff" stroke="${col}" stroke-width="7" ${mine ? 'style="filter:drop-shadow(0 4px 0 rgba(0,0,0,.15))"' : ''}/>
+      return stubs + `<g class="tap switch sw-${who}">` + at(`<rect x="-74" y="-46" width="148" height="92" rx="22" fill="#fff" stroke="${col}" stroke-width="7" style="filter:drop-shadow(0 4px 0 rgba(0,0,0,.15))"/>
         <circle cx="-44" r="12" fill="#d4943a" stroke="${INK}" stroke-width="4"/><circle cx="44" r="12" fill="#d4943a" stroke="${INK}" stroke-width="4"/>
         <path d="M-44 0 L${closed ? '44 0' : '30 -38'}" stroke="#7f8c8d" stroke-width="13" stroke-linecap="round"/>`, rot) +
         `<g transform="translate(${mx},${my})"><rect x="${lx}" y="${ly}" width="${lw}" height="34" rx="17" fill="${col}"/><text x="${lx + lw / 2}" y="${ly + 24}" font-size="19" text-anchor="middle" class="t" style="fill:#fff">${label}</text></g></g>`;
@@ -183,42 +311,57 @@ export function render(el, st, ctx) {
   LEVELS.forEach((_, i) => {
     b += smallButton(40 + i * 78, 222, 66, 64, String(i + 1), `lvl lvl-${i}`, { active: i === st.lv, fs: 28 });
   });
-  b += card(40, 310, 380, 150);
-  b += `<g transform="translate(120,375)">${wireLine(-45, 0, 45, 0)}</g>
-    <text x="190" y="385" font-size="28" class="t">Провода</text>
-    <circle cx="362" cy="385" r="28" fill="${left > 0 ? '#ffd54a' : '#eee2cf'}"/><text x="362" y="396" font-size="30" text-anchor="middle" class="t">${left}</text>
-    <text x="230" y="438" font-size="21" text-anchor="middle" class="t" style="fill:#9a8a78">Нажми на пунктир — будет провод</text>`;
-  b += card(40, 480, 380, 150);
-  b += `<text x="230" y="530" font-size="22" text-anchor="middle" class="t" style="fill:#9a8a78">Свет загорится, когда</text>
-    <text x="230" y="562" font-size="22" text-anchor="middle" class="t" style="fill:#9a8a78">Стёпа и бабушка включат</text>
-    <text x="230" y="594" font-size="22" text-anchor="middle" class="t" style="fill:#9a8a78">каждый свой выключатель</text>`;
+  b += card(40, 298, 380, 116);
+  b += `<g transform="translate(120,340)">${wireLine(-45, 0, 45, 0)}</g>
+    <text x="182" y="350" font-size="28" class="t">Провода</text>
+    <circle cx="372" cy="340" r="26" fill="${left > 0 ? '#ffd54a' : '#eee2cf'}"/><text x="372" y="351" font-size="30" text-anchor="middle" class="t">${left}</text>
+    <text x="230" y="394" font-size="20" text-anchor="middle" class="t" style="fill:#9a8a78">Нажми на пунктир — будет провод</text>`;
+  const step = st.hint && !st.solved ? nextStep(L === LEVELS[st.lv] ? st.lv : 0, wires, sw) : null;
+  b += smallButton(40, 428, 380, 76, st.hint ? '💡 Убрать подсказку' : '💡 Подсказка', 'hint', { active: !!st.hint, fs: 30 });
+  b += card(40, 520, 380, 312) + miniScheme(res, sw, wires);
   if (st.solved) b += bigButton('Дальше ▶', 'next');
   else b += bigButton('🧽  Убрать провода', 'wipe', { disabled: left === L.tray });
 
   // Сначала провода, потом детали поверх.
   const parts = res.E.map((e, i) => ({ e, i }));
-  parts.filter(({ e }) => e.type === 'w').forEach(({ e, i }) => (b += part(e, res.works.has(i), view, ctx)));
+  parts.filter(({ e }) => e.type === 'w').forEach(({ e, i }) => (b += part(e, res.works.has(i), view)));
   // Узлы-кнопочки на стыках
   const deg = {};
   res.E.forEach((e) => {
     deg[e.a] = (deg[e.a] || 0) + 1;
     deg[e.b] = (deg[e.b] || 0) + 1;
   });
-  parts.filter(({ e }) => e.type !== 'w').forEach(({ e, i }) => (b += part(e, res.works.has(i), view, ctx)));
+  parts.filter(({ e }) => e.type !== 'w').forEach(({ e, i }) => (b += part(e, res.works.has(i), view)));
   Object.entries(deg).forEach(([n, d]) => {
     if (d >= 3) {
       const [x, y] = P(n);
       b += `<circle cx="${x}" cy="${y}" r="14" fill="#d4943a" stroke="${INK}" stroke-width="4"/>`;
     }
   });
+  if (st.hint || st.solved) b += sparks(res);
+  if (step) {
+    // Кружок и подпись у детали, которую надо нажать.
+    const e = res.E.find((q) => q.k === step.k);
+    const [x, y] = [0, 1].map((i) => (P(e.a)[i] + P(e.b)[i]) / 2);
+    const w = Math.max(step.line1.length, step.line2.length) * 15 + 40;
+    // Подпись внутрь поля: от верхнего края вниз, от нижнего вверх, от правого влево.
+    const vert = e.a[0] === e.b[0];
+    const bx = vert ? (x > 1000 ? x - w - 100 : x + 100) : Math.min(1540 - w, Math.max(470, x - w / 2));
+    const by = vert ? y - 130 : y < 300 ? y + 104 : y - 190;
+    b += `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="90" fill="none" stroke="#e8743b" stroke-width="9" stroke-dasharray="20 14"><animate attributeName="r" values="84;98;84" dur="1.1s" repeatCount="indefinite"/></circle>
+      <rect x="${bx}" y="${by}" width="${w}" height="88" rx="20" fill="#fff" stroke="#e8743b" stroke-width="5"/>
+      <text x="${bx + w / 2}" y="${by + 37}" font-size="25" text-anchor="middle" class="t">${step.line1}</text>
+      <text x="${bx + w / 2}" y="${by + 69}" font-size="25" text-anchor="middle" class="t" style="fill:#c2561f">${step.line2}</text></g>`;
+  }
   if (res.short) b += banner('Ой! Короткое замыкание ⚡ Убери лишний провод', '#e8743b', 400);
   else if (st.solved) b += banner('Ура! Свет горит!', '#2e9d4f', 400);
 
   el.innerHTML = svgWrap(b, 'circuit');
 
-  onClick(el, '.lvl', (g) => ctx.set('circuit', newLevel(Number(g.getAttribute('class').match(/lvl-(\d+)/)[1]))));
-  onClick(el, '.next', () => ctx.set('circuit', newLevel(Math.min(st.lv + 1, LEVELS.length - 1))));
+  onClick(el, '.lvl', (g) => ctx.set('circuit', newLevel(Number(g.getAttribute('class').match(/lvl-(\d+)/)[1]), ctx.state.circuit?.hint)));
+  onClick(el, '.next', () => ctx.set('circuit', newLevel(Math.min(st.lv + 1, LEVELS.length - 1), ctx.state.circuit?.hint)));
   onClick(el, '.wipe', () => ctx.set('circuit', { ...st, wires: {}, solved: false }));
+  onClick(el, '.hint', () => ctx.set('circuit/hint', !ctx.state.circuit?.hint));
   const commit = (next) => {
     const r = analyze(L, next.wires || {}, next.sw);
     if (r.win && !next.solved) {

@@ -1,6 +1,7 @@
 // Яйцо-сюрприз: разбиваем яйцо, вместе собираем игрушку из деталей,
 // клеим наклейки и ставим игрушку на свою полку. Полка копится.
 import { INK, svgWrap, card, area, task, bigButton, onClick, dragGhost, star, banner } from './mech.js';
+import { NY_TOYS, NY_STICKERS, NY_FOILS } from './eggnewyear.js';
 
 export const meta = { id: 'egg', title: 'Яйцо-сюрприз', icon: 'egg' };
 
@@ -23,12 +24,16 @@ const FOILS = [
   ['#ef7b5a', '#fff3b0'],
 ];
 
+// Новогодние фантики лежат в том же списке после обычных.
+const PLAIN_FOILS = FOILS.length;
+FOILS.push(...NY_FOILS);
+
 // ---------- игрушки: детали рисуются вокруг своей точки, to — куда встаёт деталь
 const o = `stroke="${INK}" stroke-width="5" stroke-linejoin="round"`;
 const eye = (x, y, r = 9) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" ${o}/><circle cx="${x + 2}" cy="${y}" r="${r * 0.5}" fill="${INK}"/>`;
 const wheel = `<circle r="30" fill="#555" ${o}/><circle r="12" fill="#ffd54a" ${o}/>`;
 
-export const TOYS = {
+const PLAIN_TOYS = {
   dino: {
     name: 'Динозаврик',
     parts: [
@@ -97,9 +102,9 @@ export const TOYS = {
     ],
   },
 };
-const TOY_IDS = Object.keys(TOYS);
+export const TOYS = { ...PLAIN_TOYS, ...NY_TOYS };
 
-const STICKERS = {
+const PLAIN_STICKERS = {
   star: star(34, '#ffcc00'),
   pink: star(34, '#ff8fb1', '#c2456c'),
   heart: `<path d="M0 30 C-60 -10 -30 -50 0 -20 C30 -50 60 -10 0 30Z" fill="#e74c3c" stroke="#8e2a20" stroke-width="5"/>`,
@@ -108,19 +113,30 @@ const STICKERS = {
   flower: `${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-17" r="14" transform="rotate(${a})" fill="#fff" stroke="#c2456c" stroke-width="4"/>`).join('')}<circle r="12" fill="#ffd54a" stroke="#c99a00" stroke-width="4"/>`,
 };
 
+const STICKERS = { ...PLAIN_STICKERS, ...NY_STICKERS };
+
+// Пакеты с яйцами: из какого пакета яйцо, выбирают, пока оно целое.
+const PACKS = {
+  plain: { name: 'Обычные', toys: Object.keys(PLAIN_TOYS), stickers: PLAIN_STICKERS, foils: [0, PLAIN_FOILS], bg: '#fff0f5', icon: '🥚' },
+  newyear: { name: 'Новый год', toys: Object.keys(NY_TOYS), stickers: NY_STICKERS, foils: [PLAIN_FOILS, NY_FOILS.length], bg: '#e6f1fb', icon: '🎄' },
+};
+const packOf = (st) => PACKS[st?.pack] || PACKS.plain;
+
 export function initialState() {
-  return { ...newEgg([]), shelf: [] };
+  return { ...newEgg([], 'plain'), shelf: [] };
 }
 
-function newEgg(shelf) {
+function newEgg(shelf, pack) {
+  const P = PACKS[pack] || PACKS.plain;
   const have = new Set((shelf || []).map((t) => t.toy));
-  const fresh = TOY_IDS.filter((t) => !have.has(t));
-  const pool = fresh.length ? fresh : TOY_IDS;
+  const fresh = P.toys.filter((t) => !have.has(t));
+  const pool = fresh.length ? fresh : P.toys;
   return {
+    pack: PACKS[pack] ? pack : 'plain',
     phase: 'egg',
     taps: 0,
     toy: pool[Math.floor(Math.random() * pool.length)],
-    foil: Math.floor(Math.random() * FOILS.length),
+    foil: P.foils[0] + Math.floor(Math.random() * P.foils[1]),
     put: {},
     stickers: [],
   };
@@ -144,9 +160,9 @@ export function toySvg(toyId, stickers = [], put = null) {
   return s;
 }
 
-function eggSvg(foil, taps, big = true) {
+function eggSvg(foil, taps, big = true, uid = '') {
   const [c1, c2] = FOILS[foil] || FOILS[0];
-  const id = `foil${foil}`;
+  const id = `foil${uid}${foil}`;
   const cracks = [
     'M-20 -40 l20 30 l-14 20',
     'M40 10 l-24 14 l10 24',
@@ -212,7 +228,8 @@ export function render(el, st, ctx) {
   const T = TOYS[st.toy] || TOYS.dino;
   const put = st.put || {};
   const stickers = (st.stickers || []).filter(Boolean);
-  let b = area('#fff0f5') + steps(st.phase) + shelfSvg(st.shelf, st.phase === 'done');
+  const pack = packOf(st);
+  let b = area(pack.bg) + steps(st.phase) + shelfSvg(st.shelf, st.phase === 'done');
 
   // Панель слева
   if (st.phase === 'egg') {
@@ -220,11 +237,22 @@ export function render(el, st, ctx) {
     b += card(40, 222, 380, 230);
     b += `<text x="230" y="290" font-size="27" text-anchor="middle" class="t">Стучите по яйцу</text><text x="230" y="330" font-size="27" text-anchor="middle" class="t">по очереди!</text>
       <text x="230" y="400" font-size="40" text-anchor="middle">${'🔨'.repeat(Math.max(0, TAPS - st.taps)) || '💥'}</text>`;
+    b += `<text x="230" y="510" font-size="27" text-anchor="middle" class="t">Из какого пакета яйцо?</text>`;
+    Object.entries(PACKS).forEach(([id, P], i) => {
+      const on = P === pack;
+      const left = P.toys.filter((t) => !(st.shelf || []).some((q) => q?.toy === t)).length;
+      b += `<g transform="translate(${40 + i * 195},535)"><g class="mbtn pack" data-pack="${id}" role="button">
+        <rect width="185" height="290" rx="22" fill="${on ? '#f3eafc' : '#fff'}" stroke="${on ? '#6b4b8a' : '#ecd9bb'}" stroke-width="${on ? 6 : 3}"/>
+        <g transform="translate(92,108) scale(.48)">${eggSvg(P.foils[0], 0, true, `p${i}`)}</g>
+        <text x="146" y="62" font-size="40" text-anchor="middle">${P.icon}</text>
+        <text x="92" y="236" font-size="27" text-anchor="middle" class="t">${P.name}</text>
+        <text x="92" y="268" font-size="20" text-anchor="middle" class="t" style="fill:#9a8a78">${left ? `новых: ${left}` : 'все собраны ✓'}</text></g></g>`;
+    });
   } else {
     b += task(st.phase === 'build' ? 'Собери игрушку' : st.phase === 'stickers' ? 'Наклей наклейки' : 'Ура! Готово!', st.phase === 'build' ? 'из деталей' : st.phase === 'stickers' ? 'куда хочешь' : T.name + ' на полке', st.phase === 'done' ? '🏆' : '🧩', '#ffe3ee');
     b += card(40, 222, 380, 470);
     b += `<g transform="translate(230,430) scale(.9)">${halvesSvg(st.foil)}</g>`;
-    b += `<text x="230" y="660" font-size="26" text-anchor="middle" class="t" style="fill:#9a8a78">Внутри был: ${T.name.toLowerCase()}</text>`;
+    b += `<text x="230" y="660" font-size="${T.name.length > 16 ? 21 : 26}" text-anchor="middle" class="t" style="fill:#9a8a78">Внутри: ${T.name}</text>`;
   }
   if (st.phase === 'stickers') b += bigButton('✓  Готово, на полку!', 'done');
   else if (st.phase === 'done') b += bigButton('🥚  Новое яйцо', 'again');
@@ -255,7 +283,7 @@ export function render(el, st, ctx) {
       });
     }
     if (st.phase === 'stickers') {
-      Object.entries(STICKERS).forEach(([id, svg], i) => {
+      Object.entries(pack.stickers).forEach(([id, svg], i) => {
         const [x, y] = SPOTS[i];
         b += `<g class="sticker" data-s="${id}" transform="translate(${x},${y + 20}) scale(1.3)"><circle r="46" fill="transparent"/>${svg}</g>`;
       });
@@ -266,7 +294,13 @@ export function render(el, st, ctx) {
   el.innerHTML = svgWrap(b, 'egg');
   const svg = el.querySelector('svg');
 
-  onClick(el, '.egg', () => {
+  onClick(el, '.pack', (g) => {
+    const cur = ctx.state.egg || st;
+    if (cur.phase !== 'egg' || packOf(cur) === PACKS[g.dataset.pack]) return;
+    ctx.set('egg', { ...newEgg(cur.shelf, g.dataset.pack), shelf: cur.shelf || [] });
+  });
+  // Именно .tap.egg: у самого поля тоже класс egg, и иначе одно нажатие считалось дважды.
+  onClick(el, '.tap.egg', () => {
     const cur = ctx.state.egg || st;
     if (cur.phase !== 'egg') return;
     const taps = (cur.taps || 0) + 1;
@@ -286,7 +320,7 @@ export function render(el, st, ctx) {
   });
   onClick(el, '.again', () => {
     const cur = ctx.state.egg || st;
-    ctx.set('egg', { ...newEgg(cur.shelf), shelf: cur.shelf || [] });
+    ctx.set('egg', { ...newEgg(cur.shelf, cur.pack), shelf: cur.shelf || [] });
   });
 
   const toLocal = (p) => ({ x: (p.x - TOY.x) / TOY.k, y: (p.y - TOY.y) / TOY.k });

@@ -1,4 +1,7 @@
-// Шестерёнки: ставим шестерёнки на гвоздики, крутим ручку — должна закрутиться карусель.
+// Шестерёнки: ставим шестерёнки на гвоздики, крутим ручку — запускается машина:
+// карусель, мельница, часы с кукушкой… (gearmachines.js), каждый раз случайная.
+import { pick } from '../util.js';
+import { MACHINES } from './gearmachines.js';
 import { INK, svgWrap, card, area, task, bigButton, smallButton, onClick, dragGhost, banner } from './mech.js';
 
 export const meta = { id: 'gears', title: 'Шестерёнки', icon: 'gears' };
@@ -7,7 +10,7 @@ const R = { S: 55, M: 85, L: 115 };
 const COLORS = { S: '#f6c445', M: '#6cc070', L: '#5aa9e6' };
 const NAMES = { S: 'Маленькая', M: 'Средняя', L: 'Большая' };
 
-// Уровень: ручка, цепочка (угол, размер) и шестерёнка карусели; extra — лишние гвоздики.
+// Уровень: ручка, цепочка (угол, размер) и шестерёнка машины; extra — лишние гвоздики.
 const DEFS = [
   { start: [640, 680, 'M'], steps: [[0, 'M']], target: [0, 'M'], tray: { S: 1, M: 1 }, extra: [] },
   { start: [640, 720, 'L'], steps: [[-25, 'S']], target: [15, 'M'], tray: { S: 1, M: 1, L: 1 }, extra: [] },
@@ -35,8 +38,9 @@ export const LEVELS = DEFS.map((d) => {
 export function initialState() {
   return newLevel(0);
 }
-function newLevel(lv) {
-  return { lv, on: {}, spin: null, solved: false };
+// prev — прошлая машина: два раза подряд одна и та же не выпадает.
+function newLevel(lv, prev) {
+  return { lv, mach: pick(Object.keys(MACHINES).filter((m) => m !== prev)), on: {}, spin: null, solved: false };
 }
 export function needsRestart(st) {
   return !LEVELS[st.lv];
@@ -127,38 +131,16 @@ function gearSvg(gr, dir, jam, extra = '', cls = '') {
     <g>${gearPath(r, gr.role === 'crank' ? '#ef7b5a' : COLORS[gr.s])}${spin}${extra}</g></g>`;
 }
 
-function carousel(x, y, spinning) {
-  // Карусель стоит на шестерёнке: столб вверх, крыша, лошадки бегают по кругу.
-  const top = y - 430;
-  const horse = (c) => `<g><ellipse rx="36" ry="22" fill="${c}" stroke="${INK}" stroke-width="5"/><circle cx="32" cy="-20" r="15" fill="${c}" stroke="${INK}" stroke-width="5"/><path d="M-24 18 v24 M24 18 v24" stroke="${INK}" stroke-width="6"/></g>`;
-  const orbit = `M${x - 150} ${top + 230} A150 34 0 1 0 ${x + 150} ${top + 230} A150 34 0 1 0 ${x - 150} ${top + 230}`;
-  const horses = [
-    ['#fff', 0],
-    ['#ffd0e0', 0.5],
-  ]
-    .map(
-      ([c, ph]) =>
-        `<g>${horse(c)}${spinning ? `<animateMotion dur="3s" repeatCount="indefinite" begin="-${ph * 3}s" path="${orbit}"/>` : ''}</g>`,
-    )
-    .join('');
-  const still = spinning ? '' : `<g transform="translate(${x - 130},${top + 240})">${horse('#fff')}</g><g transform="translate(${x + 130},${top + 240})">${horse('#ffd0e0')}</g>`;
-  return `<rect x="${x - 8}" y="${top + 90}" width="16" height="${y - top - 90}" fill="#8a5a2b"/>
-    <path d="M${x - 190} ${top + 140} L${x} ${top} L${x + 190} ${top + 140} Z" fill="#ff8fb1" stroke="#c2456c" stroke-width="6" stroke-linejoin="round"/>
-    <path d="M${x} ${top} L${x - 120} ${top + 140} M${x} ${top} L${x - 55} ${top + 140} M${x} ${top} L${x + 55} ${top + 140} M${x} ${top} L${x + 120} ${top + 140}" stroke="#fff" stroke-width="10"/>
-    <path d="M${x - 190} ${top + 140} ${Array.from({ length: 6 }, () => 'q31.7 30 63.3 0').join(' ')}" fill="#ffd54a" stroke="#c99a00" stroke-width="5"/>
-    <circle cx="${x}" cy="${top - 8}" r="14" fill="#ffd54a" stroke="#c99a00" stroke-width="4"/>
-    ${spinning ? horses : still}`;
-}
-
 export function render(el, st, ctx) {
   const L = LEVELS[st.lv] || LEVELS[0];
   const on = st.on || {};
   const res = solve(L, on);
   const spinning = !!st.spin;
+  const M = MACHINES[st.mach] || MACHINES.carousel;
   const used = {};
   Object.values(on).forEach((s) => s && (used[s] = (used[s] || 0) + 1));
 
-  let b = area('#fdf0e2') + task('Поставь шестерёнки,', 'закрути карусель', '🎠');
+  let b = area('#fdf0e2') + task('Ставь шестерёнки,', M.go, M.icon);
   DEFS.forEach((_, i) => {
     b += smallButton(40 + i * 64, 222, 56, 64, String(i + 1), `lvl lvl-${i}`, { active: i === st.lv, fs: 28 });
   });
@@ -174,7 +156,7 @@ export function render(el, st, ctx) {
     b += `<g class="tray-item ${left > 0 ? 'can' : 'empty'}" data-s="${s}">
       <rect x="60" y="${y}" width="340" height="108" rx="18" fill="#fffaf2" stroke="#ecd9bb" stroke-width="3"/>
       <g transform="translate(125,${y + 54}) scale(${k})" opacity="${left > 0 ? 1 : 0.3}">${gearPath(R[s], COLORS[s])}</g>
-      <text x="196" y="${y + 63}" font-size="25" class="t" style="fill:${left > 0 ? INK : '#b9a990'}">${NAMES[s]}</text>
+      <text x="196" y="${y + 63}" font-size="23" class="t" style="fill:${left > 0 ? INK : '#b9a990'}">${NAMES[s]}</text>
       <circle cx="362" cy="${y + 54}" r="25" fill="${left > 0 ? '#ffd54a' : '#eee2cf'}"/><text x="362" y="${y + 64}" font-size="28" text-anchor="middle" class="t">${left}</text></g>`;
   });
   b += st.solved ? bigButton('Дальше ▶', 'next') : bigButton(spinning ? '■  Стоп' : '↻  Крутить', spinning ? 'stop' : 'go');
@@ -184,10 +166,10 @@ export function render(el, st, ctx) {
     if (on[`p${i}`]) return;
     b += `<g class="peg"><circle cx="${x}" cy="${y}" r="26" fill="#fff" stroke="#d9c3a2" stroke-width="4" stroke-dasharray="8 6"/><circle cx="${x}" cy="${y}" r="9" fill="#a08f7c"/></g>`;
   });
-  // Карусель над своей шестерёнкой
+  // Машина стоит на своей шестерёнке
   const t = res.g[res.g.length - 1];
   const dir = spinning ? res.dir : res.g.map(() => 0);
-  b += carousel(t.x, t.y, spinning && res.win);
+  b += `<g transform="translate(${t.x},${t.y})">${M.art(spinning && res.win)}</g>`;
   res.g.forEach((gr, i) => {
     const jam = spinning && res.jam?.has(i);
     const handle =
@@ -196,17 +178,17 @@ export function render(el, st, ctx) {
         : '';
     b += gearSvg(gr, dir[i], jam, handle, gr.role === 'peg' ? 'placed' : gr.role === 'crank' ? 'crank tap' : '');
   });
-  // Столб карусели поверх её шестерёнки
-  b += `<rect x="${t.x - 8}" y="${t.y - 300}" width="16" height="300" fill="#8a5a2b"/><circle cx="${t.x}" cy="${t.y}" r="12" fill="${INK}"/>`;
-  if (spinning && res.win) b += banner('Ура! Карусель крутится!');
+  // Ось машины поверх её шестерёнки
+  b += `<rect x="${t.x - 8}" y="${t.y - 80}" width="16" height="80" fill="#8a5a2b"/><circle cx="${t.x}" cy="${t.y}" r="12" fill="${INK}"/>`;
+  if (spinning && res.win) b += banner(M.win);
   else if (spinning && res.jam) b += banner('Ой, заело! Шестерёнки упёрлись', '#e8743b');
-  else if (spinning) b += banner('Карусель стоит — нужны ещё шестерёнки', '#e8743b');
+  else if (spinning) b += banner(`${M.stay} — нужны ещё шестерёнки`, '#e8743b');
 
   el.innerHTML = svgWrap(b, 'gears');
   const svg = el.querySelector('svg');
 
-  onClick(el, '.lvl', (g) => ctx.set('gears', newLevel(Number(g.getAttribute('class').match(/lvl-(\d+)/)[1]))));
-  onClick(el, '.next', () => ctx.set('gears', newLevel(Math.min(st.lv + 1, LEVELS.length - 1))));
+  onClick(el, '.lvl', (g) => ctx.set('gears', newLevel(Number(g.getAttribute('class').match(/lvl-(\d+)/)[1]), st.mach)));
+  onClick(el, '.next', () => ctx.set('gears', newLevel(Math.min(st.lv + 1, LEVELS.length - 1), st.mach)));
   onClick(el, '.stop', () => ctx.set('gears/spin', null));
   const go = () => {
     const cur = ctx.state.gears || st;
@@ -215,7 +197,7 @@ export function render(el, st, ctx) {
     if (r.win && !cur.solved) {
       ctx.celebrate();
       ctx.addStar();
-      ctx.say('Ура! Карусель крутится!', 'all');
+      ctx.say(M.win, 'all');
     }
   };
   onClick(el, '.go', go);
