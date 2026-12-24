@@ -216,7 +216,7 @@ export function render(el, st, ctx) {
     if (path[path.length - 1] === exit && !st.solved) {
       ctx.set('maze', { ...st, paths: { ...st.paths, [ctx.who]: path.join(',') }, solved: ctx.who });
       ctx.celebrate();
-      if (ctx.who === 'styopa') ctx.addStar();
+      ctx.addStar();
       ctx.say('Ура! Выход найден!', 'styopa');
     } else {
       ctx.set(`maze/paths/${ctx.who}`, path.join(','));

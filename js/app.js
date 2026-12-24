@@ -8,12 +8,14 @@ import * as sudoku from './games/sudoku.js';
 import * as patterns from './games/patterns.js';
 import * as oddone from './games/oddone.js';
 import * as mahjong from './games/mahjong.js';
+import * as domino from './games/domino.js';
 import * as ball from './games/ball.js';
 import * as pipes from './games/pipes.js';
 import * as gears from './games/gears.js';
 import * as robot from './games/robot.js';
 import * as circuit from './games/circuit.js';
 import * as egg from './games/egg.js';
+import * as music from './games/music.js';
 import { MECH_ICONS } from './mech-icons.js';
 import { DEFAULT_LETTERS } from './app-constants.js';
 
@@ -25,13 +27,13 @@ const other = who === 'styopa' ? 'babushka' : 'styopa';
 // Имена в игре. В комнатах для друзей их задают на странице родителя (settings/names).
 const NAMES = { styopa: 'Стёпа', babushka: 'Бабушка' };
 const DEFAULT_NAMES = { ...NAMES };
-const OLD_GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, ttt };
+const OLD_GAMES = { makeword, sea, maze, sudoku, patterns, oddone, mahjong, domino, ttt };
 const MECH_GAMES = { ball, pipes, gears, robot, circuit, egg };
-const GAMES = { ...MECH_GAMES, ...OLD_GAMES };
+const GAMES = { ...MECH_GAMES, music, ...OLD_GAMES };
 const ALL_ICONS = { ...ICONS, ...MECH_ICONS };
-// Меню: две полки — механизмы и игры с буквами и логикой.
+// Меню: две полки — механизмы с музыкой и игры с буквами и логикой.
 const MENU = [
-  ['Механизмы', MECH_GAMES],
+  ['Механизмы и музыка', { ...MECH_GAMES, music }],
   ['Буквы и логика', OLD_GAMES],
 ];
 

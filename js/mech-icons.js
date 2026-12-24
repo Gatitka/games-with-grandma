@@ -2,8 +2,10 @@
 import { gearPath } from './games/gears.js';
 import { robotArt, appleArt } from './games/robot.js';
 import { toySvg } from './games/egg.js';
+import { MUSIC_ICON } from './games/musicart.js';
 
 export const MECH_ICONS = {
+  music: MUSIC_ICON,
   ball: `<svg viewBox="0 0 100 100" width="100%" height="100%">
     <g transform="rotate(30 40 45)"><rect x="12" y="38" width="56" height="12" rx="5" fill="#d99a55" stroke="#8a5a2b" stroke-width="3"/></g>
     <circle cx="24" cy="22" r="13" fill="#ff6b4a" stroke="#9c3020" stroke-width="3"/>
